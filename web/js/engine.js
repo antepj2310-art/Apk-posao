@@ -220,10 +220,11 @@ function applyWeakMove(g,seat){
   const m=weakMove(g,seat);
   if(m.type==='bid')return applyBid(g,seat,m.suit);
   if(m.type==='decl')return applyDeclChoice(g,seat,m.cards);
-  return !!applyPlay(g,seat,m.card);
+  return !!applyPlay(g,seat,m.card,false);
 }
 function startPlay(g){if(g.phase!=='declare')return false;g.phase='play';g.deadline=0;g.ready=[false,false,false,false];return true;}
-function applyPlay(g,seat,card){
+// bela: false = igrač ne želi zvati belu (gubi tih 20 bodova); inače se bela zove
+function applyPlay(g,seat,card,bela){
   if(g.phase!=='play'||seat!==g.turn||g.trick.length>=4)return null;
   if(!legalMoves(g.hands[seat],g.trick,g.trump,g.opts.overtrump).includes(card))return null;
   const ev={};g.deadline=0;
@@ -233,9 +234,12 @@ function applyPlay(g,seat,card){
   g.trick.push(card);g.trickSeats.push(seat);g.played.push(card);
   const r=rankOf(card);
   if(seat===g.belaPlayer&&!g.belaCalled&&card[0]===g.trump&&(r==='K'||r==='Q')){
-    g.belaCalled=true;g.belaPts[teamOf(seat)]+=20;ev.bela=true;
-    g.ev={id:g.ev.id+1,seat,kind:'bela'};
-    const other=g.trump+(r==='K'?'Q':'K');if(g.hands[seat].includes(other))g.known[seat].push(other);
+    g.belaCalled=true;
+    if(bela!==false){
+      g.belaPts[teamOf(seat)]+=20;ev.bela=true;
+      g.ev={id:g.ev.id+1,seat,kind:'bela'};
+      const other=g.trump+(r==='K'?'Q':'K');if(g.hands[seat].includes(other))g.known[seat].push(other);
+    }
   }
   if(g.trick.length<4)g.turn=(seat+1)%4;
   return ev;

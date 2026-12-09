@@ -493,7 +493,7 @@ const Online=(function(){
     if(a.mid!==g.mid||a.handNo!==g.handNo)return;
     let ok=false;
     if(a.type==='bid')ok=applyBid(g,s,a.suit||null);
-    else if(a.type==='play')ok=!!applyPlay(g,s,a.card);
+    else if(a.type==='play')ok=!!applyPlay(g,s,a.card,a.bela!==false);
     else if(a.type==='decl')ok=applyDeclChoice(g,s,Array.isArray(a.cards)?a.cards:(a.cards?Object.values(a.cards):[]));
     else if(a.type==='ready'&&(g.phase==='declare'||g.phase==='handEnd')&&!g.ready[s]){g.ready[s]=true;ok=true;}
     if(ok)hostChanged();

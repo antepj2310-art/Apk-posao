@@ -350,6 +350,7 @@ function render(){
   for(let p=0;p<4;p++)renderSeat(p);
   renderTrick();renderHand();renderPanel();
   $('#btnLast').hidden=!(G.lastTrick&&G.phase==='play');
+  if(UI.modalKind==='bela'&&!(G.phase==='play'&&G.turn===0))closeModal();   // vrijeme isteklo
 }
 function declShowHTML(p){
   const d=G.decl;
@@ -533,7 +534,20 @@ function soloTimeout(){
   toast(t('Isteklo vrijeme – računalo je odigralo umjesto tebe.'),2400);
   if(m.type==='bid')doBid(0,m.suit);
   else if(m.type==='decl'){applyDeclChoice(G,0,[]);save();tick();}
-  else doPlay(0,m.card);
+  else{if(UI.modalKind==='bela')closeModal();doPlay(0,m.card,false);}
+}
+/* Bela: kad igrač ima kralja i damu u adutu i baca prvu od njih, sam bira hoće li zvati belu */
+function belaChoice(c){
+  if(!G.trump||!(G.opts&&G.opts.bela)||c[0]!==G.trump)return false;
+  const r=rankOf(c);if(r!=='K'&&r!=='Q')return false;
+  return G.hands[0].includes(G.trump+'K')&&G.hands[0].includes(G.trump+'Q');
+}
+function playCard(c,bela){if(NET)NET.send('play',{card:c,bela});else doPlay(0,c,bela);}
+function askBela(c){
+  openModal('<h2>'+t('Zoveš li belu?')+'</h2><div class="dcards" style="justify-content:center">'+cardHTML(G.trump+'K','md nt')+cardHTML(G.trump+'Q','md nt')+'</div>'+
+    '<p style="text-align:center">'+t('Kralj i dama u adutu: +20 bodova.')+'</p>'+
+    '<div class="btns row2"><button class="btn ghost" style="color:#0a4f33" data-m="no">'+t('Ne zovem')+'</button><button class="btn gold" data-m="yes">'+t('Zovi belu +20')+'</button></div>',
+  a=>{closeModal();if(G.phase==='play'&&G.turn===0&&G.hands[0].includes(c))playCard(c,a==='yes');},false,'bela');
 }
 setInterval(()=>{if(!NET&&!UI.home&&G&&G.deadline>0){for(let p=0;p<4;p++)renderSeat(p);if(G.phase==='declChoice')renderPanel();}},1000);
 function highlightWinner(){const wi=winnerIdx(G.trick,G.trump);const el=$$('#trick .card')[wi];if(el)el.classList.add('wincard');}
@@ -543,8 +557,8 @@ function doBid(seat,suit){
   if(suit)bubble(seat,(wasDealer&&G.bids.filter(b=>b==='pass').length===3?t('Mus')+': ':'')+suitSpan(suit)+' '+SUIT_NAME[suit]+'!',1800);
   save();tick();
 }
-function doPlay(seat,card){
-  const ev=applyPlay(G,seat,card);if(!ev)return;
+function doPlay(seat,card,bela){
+  const ev=applyPlay(G,seat,card,bela);if(!ev)return;
   if(ev.bela){bubble(seat,t('Bela!')+' +20',1800);}
   save();tick();
 }
@@ -758,7 +772,8 @@ $('#hand').addEventListener('click',e=>{
   if(G.trick.length===0&&UI.handTight&&UI.focus!==c[0]&&new Set(G.hands[0].map(x=>x[0])).size>1){UI.focus=c[0];UI.sel=null;renderHand();return;}
   if(SETTINGS.confirmTap&&UI.sel!==c){UI.sel=c;renderHand();return;}
   UI.sel=null;UI.focus=null;
-  if(NET)NET.send('play',{card:c});else doPlay(0,c);
+  if(belaChoice(c)){askBela(c);return;}
+  playCard(c,true);
 });
 $('#panel').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
