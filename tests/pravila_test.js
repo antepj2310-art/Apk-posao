@@ -1,4 +1,4 @@
-const fs=require('fs'),vm=require('vm');const c={console,Date,Math,JSON};vm.createContext(c);
+const fs=require('fs'),vm=require('vm');const c={console,Date,Math,JSON,crypto:require('crypto').webcrypto};vm.createContext(c);
 vm.runInContext(fs.readFileSync(require('path').join(__dirname,'../web/js/engine.js'),'utf8')+';this.E={newMatch,knowledgeMove,aiBid,bidVeto};',c);const E=c.E;
 function g0(o){const g=E.newMatch({level:'easy'});Object.assign(g,{phase:'play',trump:'H',dealer:3,bids:['H',null,null,null],caller:0,callerSeat:0,trick:[],trickSeats:[],played:[],log:[],known:[[],[],[],[]],lastTrick:null,hands:[[],[],[],[]],cardPts:[0,0],tricksWon:[0,0],trickNo:0},o);return g;}
 let ok=0,bad=0;const t=(name,got,exp)=>{const pass=Array.isArray(exp)?exp.includes(got):got===exp;pass?ok++:bad++;console.log((pass?'OK  ':'GREŠKA ')+name+': '+got+(pass?'':' (očekivano '+exp+')'));};

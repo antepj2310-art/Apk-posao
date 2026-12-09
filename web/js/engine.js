@@ -27,6 +27,16 @@ const ordIn=(c,T)=>(c[0]===T?TRUMP_ORDER:PLAIN_ORDER).indexOf(c.slice(1));
 const ptsOf=(c,T)=>c[0]===T?PTS_T[c.slice(1)]:PTS_P[c.slice(1)];
 function power(c,T,led){const s=c[0];if(s===T)return 100+ordIn(c,T);if(s===led)return ordIn(c,T);return -1;}
 function winnerIdx(trick,T){const led=trick[0][0];let b=0,bp=power(trick[0],T,led);for(let i=1;i<trick.length;i++){const p=power(trick[i],T,led);if(p>bp){bp=p;b=i;}}return b;}
+/* Pravedna slučajnost za dijeljenje: kriptografski generator (crypto.getRandomValues),
+   bez pristranosti (odbacivanje vrijednosti koje bi neke brojeve favorizirale). */
+const _rng=(typeof crypto!=='undefined'&&crypto.getRandomValues)?crypto:(typeof require==='function'?require('crypto').webcrypto:null);
+function fairInt(n){
+  const buf=new Uint32Array(1),lim=Math.floor(0x100000000/n)*n;
+  if(!_rng)return Math.floor(Math.random()*n);
+  let x;do{_rng.getRandomValues(buf);x=buf[0];}while(x>=lim);
+  return x%n;
+}
+function fairShuffle(a){for(let i=a.length-1;i>0;i--){const j=fairInt(i+1);const t=a[i];a[i]=a[j];a[j]=t;}return a;}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t;}return a;}
 const sum=(a,f=x=>x)=>a.reduce((s,x)=>s+f(x),0);
 function minBy(a,f){let b=a[0],bv=f(b);for(let i=1;i<a.length;i++){const v=f(a[i]);if(v<bv){bv=v;b=a[i];}}return b;}
@@ -126,11 +136,11 @@ function scoreHand(cardPts,declPts,belaPts,stig,caller){
 /* ---------- stanje partije ---------- */
 function newMatch(opts,names){
   return{v:4,mid:Math.random().toString(36).slice(2,9),opts:Object.assign({},DEFAULT_RULES,opts||{}),names:(names||SEAT_NAMES).slice(),
-    scores:[0,0],history:[],dealer:Math.floor(Math.random()*4),phase:'idle',handNo:0,winner:null,ev:{id:0},ready:[false,false,false,false],deadline:0};
+    scores:[0,0],history:[],dealer:fairInt(4),phase:'idle',handNo:0,winner:null,ev:{id:0},ready:[false,false,false,false],deadline:0};
 }
 function dealHand(g){
   if(g.nextOpts){g.opts=g.nextOpts;delete g.nextOpts;}
-  const d=shuffle(DECK.slice());
+  const d=fairShuffle(DECK.slice());
   g.hands=[[],[],[],[]];g.talon=[[],[],[],[]];
   for(let i=0;i<4;i++){const p=(g.dealer+1+i)%4;g.hands[p]=d.slice(i*6,i*6+6);g.talon[p]=d.slice(24+i*2,26+i*2);}
   g.phase='bid';g.bidTurn=(g.dealer+1)%4;g.bids=[null,null,null,null];g.trump=null;g.caller=-1;g.callerSeat=-1;
