@@ -349,7 +349,7 @@ function evalEnd(ctx,st,me,declPts,belaPts){
   const sc=scoreHand(st.pts,declPts,belaPts,stig,ctx.caller);
   const t=me%2;return sc.final[t]-sc.final[1-t];
 }
-function mcMove(g,me,legal){
+function mcMove(g,me,legal,rule){
   const W=legal.length>4?32:40;
   const tot=new Array(legal.length).fill(0);
   const bp=g.belaPts.slice();if(g.belaPlayer===me&&!g.belaCalled)bp[me%2]+=20;
@@ -361,15 +361,119 @@ function mcMove(g,me,legal){
   }
   const h=heuristicMove(me,g.hands[me],g.trick,g.trickSeats,g.trump,g.caller,new Set(g.played),legal);
   tot[legal.indexOf(h)]+=W*0.5;
+  if(rule&&legal.includes(rule))tot[legal.indexOf(rule)]+=W*3;
   let bi=0;for(let i=1;i<tot.length;i++)if(tot[i]>tot[bi])bi=i;
   return legal[bi];
+}
+/* =====================================================================
+   ZNANJE ISKUSNIH IGRAČA
+   Zvanje: zove se tek s otprilike 70 % izgleda za prolaz; ne zove se na asa,
+   asevi sa strane su vrlo važni, puno malih aduta bez pratnje je rizik.
+   Igra: brojanje aduta, pravilno odbacivanje (čuva se boja s asom; bez aseva
+   se boje miješaju po jedna karta), vraćanje partnerove boje, otvaranje boje
+   koju je partner sačuvao, podigravanje aduta partneru koji je zvao.
+   ===================================================================== */
+const partnerOf=s=>(s+2)%4;
+const isMusCall=g=>g.callerSeat===g.dealer&&g.bids.filter(b=>b==='pass').length===3;
+// aduti koje igrač ne vidi: nisu odigrani i nisu u njegovoj ruci (moguće ih imaju drugi)
+function trumpsOut(g,seat){return TRUMP_ORDER.filter(r=>{const c=g.trump+r;return !g.played.includes(c)&&!g.hands[seat].includes(c);}).length;}
+// karta je najjača preostala u svojoj boji (sve jače su odigrane ili u mojoj ruci)
+function isMasterFor(g,seat,c){
+  const s=c[0],O=s===g.trump?TRUMP_ORDER:PLAIN_ORDER;
+  for(let i=O.indexOf(rankOf(c))+1;i<8;i++){const x=s+O[i];if(!g.played.includes(x)&&!g.hands[seat].includes(x))return false;}
+  return true;
+}
+// što je igrač odbacio (nije imao traženu boju i nije rezao) i u kojim bojama je pokazao da nema karata
+function discardsBy(g,seat){
+  const out={};
+  for(const e of g.log){if(e.seat!==seat||!e.before.length)continue;const led=e.before[0][0],s=e.card[0];if(s!==led&&s!==g.trump)out[s]=(out[s]||0)+1;}
+  return out;
+}
+function voidSuits(g,seat){
+  const v=new Set();
+  for(const e of g.log){if(e.seat!==seat||!e.before.length)continue;const led=e.before[0][0];if(e.card[0]!==led)v.add(led);}
+  return v;
+}
+const lowest=(cards,T)=>minBy(cards,c=>ptsOf(c,T)*10+ordIn(c,T));
+
+/* ---------- pravilno odbacivanje ---------- */
+function signalDiscard(g,seat,legal){
+  const T=g.trump,hand=g.hands[seat];
+  const bySuit={};for(const c of legal)(bySuit[c[0]]=bySuit[c[0]]||[]).push(c);
+  const suits=Object.keys(bySuit);
+  const keep=s=>hand.some(c=>c[0]===s&&isMasterFor(g,seat,c));          // boja s asom (ili najjačom kartom) se čuva
+  const strength=s=>sum(hand.filter(c=>c[0]===s),c=>PTS_P[rankOf(c)]+PLAIN_ORDER.indexOf(rankOf(c)));
+  let pool=suits.filter(s=>!keep(s));
+  if(!pool.length)return minBy(legal,c=>(isMasterFor(g,seat,c)?1000:0)+PTS_P[rankOf(c)]*10+PLAIN_ORDER.indexOf(rankOf(c))-bySuit[c[0]].length*5);
+  const hasAce=SUITS.some(s=>s!==T&&hand.some(c=>c[0]===s&&isMasterFor(g,seat,c)));
+  let suit;
+  if(hasAce)suit=minBy(pool,strength);                                  // najprije boje bez štihova
+  else{const mine=discardsBy(g,seat);suit=minBy(pool,s=>(mine[s]||0)*100+strength(s));}  // bez aseva: po jedna karta iz svake boje
+  const cards=bySuit[suit];
+  // partner sigurno nosi štih: smije se dati i puna karta iz boje u kojoj ionako nema štiha
+  const t=g.trick,wi=winnerIdx(t,T),w=t[wi];
+  const partnerWins=teamOf(g.trickSeats[wi])===teamOf(seat)&&(t.length===3||isMasterFor(g,seat,w)&&!(w[0]!==T&&trumpsOut(g,seat)>0&&t.length<3));
+  if(partnerWins)return maxBy(cards,c=>PTS_P[rankOf(c)]*10-PLAIN_ORDER.indexOf(rankOf(c)));
+  return lowest(cards,T);
+}
+
+/* ---------- izbor karte za početak štiha ---------- */
+function ruleLead(g,seat,legal){
+  const T=g.trump,p=partnerOf(seat),hand=g.hands[seat];
+  const tr=hand.filter(c=>c[0]===T),out=trumpsOut(g,seat);
+  const ledTrumpBefore=g.log.some(e=>e.seat===seat&&!e.before.length&&e.card[0]===T);
+  // 1) podigravanje aduta partneru koji je zvao
+  if(g.callerSeat===p&&out>0&&tr.length&&!ledTrumpBefore&&!voidSuits(g,p).has(T)){
+    if(isMusCall(g)){                                                 // na mus se podigrava adut
+      const m=tr.filter(c=>isMasterFor(g,seat,c));if(m.length)return m[0];
+      const no9=tr.filter(c=>rankOf(c)!=='9'||g.known[p].includes(T+'J'));
+      return lowest(no9.length?no9:tr,T);
+    }
+    if(tr.length===1){
+      const r=rankOf(tr[0]);
+      if(r==='J'||r==='7'||r==='8')return tr[0];                       // solo 7 (i 8) se podigrava
+      if(r==='9'&&g.known[p].includes(T+'J'))return tr[0];             // solo 9 samo ako partner sigurno ima dečka
+    }
+  }
+  // 2) vraćanje boje koju je partner otvorio, a ja sam pokupio štih
+  const lt=g.lastTrick;
+  if(lt&&lt.seats[0]===p&&lt.winner===seat&&lt.cards[0][0]!==T){
+    const s=lt.cards[0][0],mine=hand.filter(c=>c[0]===s);
+    const drawing=g.callerSeat===seat&&out>0&&tr.some(c=>isMasterFor(g,seat,c));
+    if(mine.length&&!drawing)return lowest(mine,T);
+  }
+  // 3) kad sam odigrao svoje jake karte: otvori partneru boju koju je sačuvao
+  const pd=discardsBy(g,p);
+  if(Object.keys(pd).length){
+    const masters=hand.filter(c=>isMasterFor(g,seat,c)&&(c[0]!==T||out>0));
+    if(!masters.length){
+      const pv=voidSuits(g,p);
+      const kept=SUITS.filter(s=>s!==T&&!pd[s]&&!pv.has(s)&&hand.some(c=>c[0]===s));
+      if(kept.length){const s=maxBy(kept,s=>-hand.filter(c=>c[0]===s).length);return lowest(hand.filter(c=>c[0]===s),T);}
+    }
+  }
+  return null;
+}
+function knowledgeMove(g,seat,legal){
+  if(!g.trick.length)return ruleLead(g,seat,legal);
+  const led=g.trick[0][0];
+  if(legal.every(c=>c[0]!==led&&c[0]!==g.trump))return signalDiscard(g,seat,legal);
+  return null;
 }
 function aiChooseCard(g,seat){
   const legal=legalMoves(g.hands[seat],g.trick,g.trump,g.opts.overtrump);
   if(legal.length===1)return legal[0];
-  if(g.opts.level==='easy')return heuristicMove(seat,g.hands[seat],g.trick,g.trickSeats,g.trump,g.caller,new Set(g.played),legal);
-  return mcMove(g,seat,legal);
+  const k=knowledgeMove(g,seat,legal);
+  if(g.opts.level==='easy'){
+    if(k&&legal.includes(k))return k;
+    return heuristicMove(seat,g.hands[seat],g.trick,g.trickSeats,g.trump,g.caller,new Set(g.played),legal);
+  }
+  // Jako: potez po pravilima iskusnih igrača dobiva veliku prednost u simulaciji,
+  // a igra se drugi samo ako je prema simulaciji jasno bolji
+  return mcMove(g,seat,legal,k);
 }
+
+/* ---------- zvanje aduta ---------- */
 function bidScore(hand,s){
   const tr=hand.filter(c=>c[0]===s).map(rankOf);let v=tr.length;
   if(tr.includes('J'))v+=3;
@@ -377,31 +481,48 @@ function bidScore(hand,s){
   if(tr.includes('A'))v+=1.2;
   if(tr.includes('10'))v+=0.8;
   if(tr.includes('K')&&tr.includes('Q'))v+=1.5;else if(tr.includes('K')||tr.includes('Q'))v+=0.3;
-  for(const o of SUITS)if(o!==s){const r=hand.filter(c=>c[0]===o).map(rankOf);if(r.includes('A'))v+=1.3;if(r.includes('10'))v+=r.includes('A')?0.7:0.2;}
+  for(const o of SUITS)if(o!==s){const r=hand.filter(c=>c[0]===o).map(rankOf);if(r.includes('A'))v+=1.6;if(r.includes('10'))v+=r.includes('A')?0.7:0.2;}
   return v;
 }
+// kada se NE zove (osim na mus)
+function bidVeto(hand,s){
+  const tr=hand.filter(c=>c[0]===s).map(rankOf);
+  const J=tr.includes('J'),N=tr.includes('9');
+  const sideA=hand.filter(c=>c[0]!==s&&rankOf(c)==='A').length;
+  if(!J&&!N)return true;                 // ne zove se na asa
+  if(!J&&sideA===0)return true;          // npr. 7,8,9 bez ikakve pratnje
+  return false;
+}
+// procjena simulacijom: prosječna razlika i udio prolaza
 function simBid(g,seat,suit,W){
-  let total=0;const known=g.hands[seat];const rest0=DECK.filter(c=>!known.includes(c));
+  let total=0,pass=0;const known=g.hands[seat];const rest0=DECK.filter(c=>!known.includes(c));
   for(let w=0;w<W;w++){
     const rest=shuffle(rest0.slice());const hands=[[],[],[],[]];let i=0;
     for(let p=0;p<4;p++){if(p===seat){hands[p]=known.concat(rest.slice(i,i+2));i+=2;}else{hands[p]=rest.slice(i,i+8);i+=8;}}
     const dec=g.opts.zvanja?resolveDecl(hands,g.dealer,suit,g.opts.trumpPriority):NO_DECL();
-    if(dec.belot!==undefined){total+=teamOf(dec.belot)===teamOf(seat)?300:-300;continue;}
+    if(dec.belot!==undefined){const mine=teamOf(dec.belot)===teamOf(seat);total+=mine?300:-300;if(mine)pass++;continue;}
     const bp=[0,0];if(g.opts.bela)for(let p=0;p<4;p++)if(hands[p].includes(suit+'K')&&hands[p].includes(suit+'Q'))bp[p%2]+=20;
     const ctx={trump:suit,caller:teamOf(seat),trick:[],trickSeats:[],turn:(g.dealer+1)%4,cardPts:[0,0],tricksWon:[0,0],trickNo:0,played:[],opts:g.opts};
-    total+=evalEnd(ctx,simFrom(ctx,hands,null),seat,dec.pts,bp);
+    const st=simFrom(ctx,hands,null);
+    total+=evalEnd(ctx,st,seat,dec.pts,bp);
+    const stig=[0,0];if(g.opts.stiglja){if(st.tw[0]===8)stig[0]=90;if(st.tw[1]===8)stig[1]=90;}
+    if(scoreHand(st.pts,dec.pts,bp,stig,ctx.caller).passed)pass++;
   }
-  return total/W;
+  return{avg:total/W,pass:pass/W};
 }
+const BID_PASS=0.7;   // zove se kad su izgledi za prolaz barem oko 70 %
 function aiBid(g,seat){
   const hand=g.hands[seat],mus=seat===g.dealer;
   if(g.opts.level==='easy'){
-    const best=maxBy(SUITS,s=>bidScore(hand,s));
-    return(mus||bidScore(hand,best)>=7)?best:null;
+    const ok=SUITS.filter(s=>!bidVeto(hand,s));
+    const best=maxBy(mus||!ok.length?SUITS:ok,s=>bidScore(hand,s));
+    return(mus||(ok.includes(best)&&bidScore(hand,best)>=8))?best:null;
   }
-  const vals={};for(const s of SUITS)vals[s]=simBid(g,seat,s,28)+bidScore(hand,s)*2;
-  const best=maxBy(SUITS,s=>vals[s]);
-  return(mus||vals[best]>16)?best:null;
+  const res={};for(const s of SUITS)res[s]=simBid(g,seat,s,32);
+  if(mus)return maxBy(SUITS,s=>res[s].pass*100+res[s].avg/10);
+  const ok=SUITS.filter(s=>!bidVeto(hand,s)&&res[s].pass>=BID_PASS);
+  if(!ok.length)return null;
+  return maxBy(ok,s=>res[s].pass*100+res[s].avg/10);
 }
 
 /* ---------- testovi bez sučelja ---------- */
