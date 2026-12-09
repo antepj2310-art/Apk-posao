@@ -102,6 +102,7 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 /* ruka */
 #handArea{flex:none;padding:6px 6px calc(env(safe-area-inset-bottom) + 10px);display:flex;justify-content:center;min-height:calc(var(--ch) + 30px)}
 #hand{display:flex;align-items:flex-end;justify-content:center;padding-top:14px}
+#homeBtns .ver{text-align:center;font-size:12px;opacity:.55;margin-top:2px}
 #hand > * + *{margin-left:calc(var(--cw) * -0.4)}
 #hand > *{transition:margin-left .18s}
 #hand .card.focus{transform:translateY(-16px);box-shadow:0 0 0 3px var(--gold),0 6px 12px rgba(0,0,0,.55)}
@@ -542,6 +543,7 @@ function renderHome(){
     '<button'+(cont?'':' class="gold"')+' data-h="new">'+(cont?'Nova igra protiv računala':'▶ Igraj protiv računala')+'</button>'+
     '<button data-h="online">🌐 Igraj online<small>s prijateljima, kodom sobe</small></button>'+
     '<div class="row"><button data-h="rules">📖 Pravila</button><button data-h="settings">⚙️ Postavke</button></div>'+
+    (APP_VER?'<div class="ver">verzija 1.'+APP_VER+'</div>':'')+
     (UI.update?'<button class="gold" data-h="update">⬇️ Nova verzija '+UI.update.name+'<small>preuzmi i instaliraj preko postojeće</small></button>':'');
 }
 /* Obavijest o novoj verziji: samo u Android aplikaciji (User-Agent "BelotApp/<broj>") */
@@ -555,6 +557,9 @@ function checkUpdate(){
     if(m&&+m[1]>APP_VER){UI.update={name:'1.'+m[1]};if(UI.home)renderHome();}
   }).catch(()=>{});
 }
+// ponovna provjera kad se aplikacija vrati u prvi plan i svakih 15 minuta
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate();});
+setInterval(checkUpdate,15*60*1000);
 function showHomeScreen(){
   clearTimeout(UI.timer);UI.timer=null;
   UI.home=true;closeModal();save();renderHome();$('#home').hidden=false;
