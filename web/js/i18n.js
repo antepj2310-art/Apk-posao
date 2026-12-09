@@ -1,0 +1,385 @@
+'use strict';
+/* =====================================================================
+   Jezici: hrvatski (izvorni tekst u kodu) + engleski, njemački, francuski,
+   talijanski i španjolski. t('hrvatski tekst {x}',{x:..}) vraća prijevod.
+   Prijevodi su nizovi redom: [en, de, fr, it, es].
+   ===================================================================== */
+const LANGS=[
+  {code:'hr',name:'Hrvatski',flag:'🇭🇷'},
+  {code:'en',name:'English',flag:'🇬🇧'},
+  {code:'de',name:'Deutsch',flag:'🇩🇪'},
+  {code:'fr',name:'Français',flag:'🇫🇷'},
+  {code:'it',name:'Italiano',flag:'🇮🇹'},
+  {code:'es',name:'Español',flag:'🇪🇸'},
+];
+const LANG_IDX={en:0,de:1,fr:2,it:3,es:4};
+let LANG=(()=>{try{return localStorage.getItem('belot.lang')||null;}catch(e){return null;}})();
+function langCode(){return LANG&&(LANG==='hr'||LANG in LANG_IDX)?LANG:'hr';}
+function fmt(s,v){return v?String(s).replace(/\{(\w+)\}/g,(m,k)=>v[k]!==undefined?v[k]:m):s;}
+function t(s,v){
+  const i=LANG_IDX[langCode()];
+  if(i!==undefined&&TR[s]&&TR[s][i]!==undefined)s=TR[s][i];
+  return fmt(s,v);
+}
+
+/* imena po jeziku: sjedala (Ti, Desni, Partner, Lijevi), računala u online sobi, primjer imena */
+const NAMES={
+  hr:{seats:['Ti','Desni','Partner','Lijevi'],bots:['Ana','Boris','Cvita','Duje'],example:'Ante',teams:['MI','ONI']},
+  en:{seats:['You','Right','Partner','Left'],bots:['Alice','Ben','Chloe','David'],example:'John',teams:['WE','THEY']},
+  de:{seats:['Du','Rechts','Partner','Links'],bots:['Anna','Bernd','Clara','Dieter'],example:'Max',teams:['WIR','SIE']},
+  fr:{seats:['Toi','Droite','Partenaire','Gauche'],bots:['Amélie','Bruno','Camille','Didier'],example:'Pierre',teams:['NOUS','EUX']},
+  it:{seats:['Tu','Destra','Compagno','Sinistra'],bots:['Alessia','Bruno','Chiara','Dario'],example:'Marco',teams:['NOI','LORO']},
+  es:{seats:['Tú','Derecha','Compañero','Izquierda'],bots:['Alba','Bruno','Carmen','Diego'],example:'Pablo',teams:['NOS','ELLOS']},
+};
+/* nazivi boja */
+const SUIT_NAMES={hr:['Herc','Karo','Pik','Tref'],en:['Hearts','Diamonds','Spades','Clubs'],de:['Herz','Karo','Pik','Kreuz'],fr:['Cœur','Carreau','Pique','Trèfle'],it:['Cuori','Quadri','Picche','Fiori'],es:['Corazones','Diamantes','Picas','Tréboles']};
+/* množina karata za zvanje "četiri iste" (J, 9, A, 10, K, Q) */
+const RANK_PLURAL={
+  hr:['dečka','devetke','asa','desetke','kralja','dame'],
+  en:['Jacks','Nines','Aces','Tens','Kings','Queens'],
+  de:['Buben','Neuner','Asse','Zehner','Könige','Damen'],
+  fr:['Valets','Neuf','As','Dix','Rois','Dames'],
+  it:['Fanti','Nove','Assi','Dieci','Re','Donne'],
+  es:['Jotas','Nueves','Ases','Dieces','Reyes','Damas'],
+};
+
+/* Postavi sva imena ovisna o jeziku (poziva se pri pokretanju i promjeni jezika) */
+function applyLang(){
+  const L=langCode(),N=NAMES[L];
+  const sn=SUIT_NAMES[L];
+  SUIT_NAME.H=sn[0];SUIT_NAME.D=sn[1];SUIT_NAME.S=sn[2];SUIT_NAME.C=sn[3];
+  TEAM_NAMES[0]=N.teams[0];TEAM_NAMES[1]=N.teams[1];
+  const rp=RANK_PLURAL[L];
+  ['J','9','A','10','K','Q'].forEach((r,i)=>{RANK_GEN[r]=rp[i];});
+  document.documentElement.lang=L;
+}
+const SEAT_NAMES_ALL=Object.values(NAMES).map(n=>n.seats);
+/* prikazno ime igrača: zadana imena sjedala i računala se prevode */
+function displayName(raw,p){
+  const N=NAMES[langCode()];
+  if(raw===undefined||raw===null||raw==='')return N.seats[p]||'';
+  const m=/^#bot(\d)$/.exec(raw);if(m)return N.bots[+m[1]];
+  for(const s of SEAT_NAMES_ALL){const i=s.indexOf(raw);if(i>=0&&i===p)return N.seats[p];}
+  if(raw==='Ti'&&p===0)return N.seats[0];
+  return raw;
+}
+
+const TR={
+/* ---- stol ---- */
+'Izbornik':['Menu','Menü','Menu','Menu','Menú'],
+'Dijeljenje':['This deal','Runde','Donne','Mano','Mano'],
+'Zvanja':['Declarations','Meldungen','Annonces','Dichiarazioni','Cantos'],
+'Ukupno':['Total','Gesamt','Total','Totale','Total'],
+'Zadnji štih':['Last trick','Letzter Stich','Dernier pli','Ultima presa','Última baza'],
+'Bela u četvero':['Four-player Bela','Bela zu viert','Belote à quatre','Bela in quattro','Bela para cuatro'],
+'Zvanje aduta':['Choosing trump','Trumpfwahl','Choix de l’atout','Scelta della briscola','Elección del triunfo'],
+'igra do {n}':['game to {n}','Spiel bis {n}','partie en {n}','partita a {n}','partida a {n}'],
+'adut':['trump','Trumpf','atout','briscola','triunfo'],
+'Adut':['Trump','Trumpf','Atout','Briscola','Triunfo'],
+'Zvanje {p}':['Declared {p}','Meldung {p}','Annonce {p}','Dichiarazione {p}','Canto {p}'],
+'Dalje':['Pass','Weiter','Passe','Passo','Paso'],
+'igra računalo':['computer plays','Computer spielt','l’ordinateur joue','gioca il computer','juega el ordenador'],
+'zvao adut':['called trump','hat Trumpf angesagt','a pris l’atout','ha chiamato briscola','eligió triunfo'],
+'partner':['partner','Partner','partenaire','compagno','compañero'],
+'djelitelj':['dealer','Geber','donneur','mazziere','repartidor'],
+'Ti si zvao':['You called','Du hast angesagt','Tu as pris','Hai chiamato tu','Tú elegiste'],
+'{n} je zvao':['{n} called','{n} hat angesagt','{n} a pris','{n} ha chiamato','{n} eligió'],
+'Moraš zvati adut (mus)':['You must choose trump (forced)','Du musst Trumpf ansagen (Muss)','Tu dois prendre (obligé)','Devi scegliere la briscola (obbligo)','Debes elegir triunfo (obligado)'],
+'Zoveš li adut?':['Do you call trump?','Sagst du Trumpf an?','Tu prends ?','Chiami la briscola?','¿Eliges triunfo?'],
+'Čeka se: {w}':['Waiting for: {w}','Warten auf: {w}','En attente de : {w}','In attesa di: {w}','Esperando a: {w}'],
+'Imaš li zvanja?':['Do you have declarations?','Hast du Meldungen?','As-tu des annonces ?','Hai dichiarazioni?','¿Tienes cantos?'],
+'Nemam':['No','Nein','Non','No','No'],
+'Imam':['Yes','Ja','Oui','Sì','Sí'],
+'Dodirni u ruci karte koje zoveš.':['Tap the cards in your hand that you declare.','Tippe die Karten an, die du melden willst.','Touche les cartes de ta main que tu annonces.','Tocca le carte della mano che dichiari.','Toca las cartas de tu mano que cantas.'],
+'Natrag':['Back','Zurück','Retour','Indietro','Atrás'],
+'Ne zovem':['Don’t declare','Nicht melden','Ne pas annoncer','Non dichiaro','No canto'],
+'Označene karte ({n}) nisu zvanje.':['The selected cards ({n}) are not a declaration.','Die markierten Karten ({n}) sind keine Meldung.','Les cartes choisies ({n}) ne forment pas une annonce.','Le carte scelte ({n}) non sono una dichiarazione.','Las cartas marcadas ({n}) no son un canto.'],
+'Niz: barem 3 karte zaredom u istoj boji (7 8 9 10 J Q K A). Četiri iste: J, 9, A, 10, K ili Q.':['Sequence: at least 3 cards in a row in the same suit (7 8 9 10 J Q K A). Four of a kind: J, 9, A, 10, K or Q.','Folge: mindestens 3 Karten hintereinander in derselben Farbe (7 8 9 10 J Q K A). Vierling: J, 9, A, 10, K oder Q.','Suite : au moins 3 cartes qui se suivent dans la même couleur (7 8 9 10 J Q K A). Carré : J, 9, A, 10, K ou Q.','Scala: almeno 3 carte di fila dello stesso seme (7 8 9 10 J Q K A). Poker: J, 9, A, 10, K o Q.','Escalera: al menos 3 cartas seguidas del mismo palo (7 8 9 10 J Q K A). Cuatro iguales: J, 9, A, 10, K o Q.'],
+'Poništi':['Clear','Zurücksetzen','Effacer','Annulla','Borrar'],
+'Zovi {p}':['Declare {p}','{p} melden','Annoncer {p}','Dichiara {p}','Cantar {p}'],
+'Označi zvanje':['Mark your declaration','Meldung markieren','Marque ton annonce','Segna la dichiarazione','Marca tu canto'],
+'slabije zvanje – ne priznaje se':['weaker declaration – does not count','schwächere Meldung – zählt nicht','annonce plus faible – ne compte pas','dichiarazione più debole – non vale','canto más débil – no cuenta'],
+'Igraj ▶':['Play ▶','Spielen ▶','Jouer ▶','Gioca ▶','Jugar ▶'],
+'Čeka se ostale igrače…':['Waiting for the other players…','Warten auf die anderen Spieler…','En attente des autres joueurs…','In attesa degli altri giocatori…','Esperando a los demás jugadores…'],
+'Priznaje se:':['Counts:','Es zählt:','Compte :','Vale:','Cuenta:'],
+'Isteklo vrijeme – računalo je odigralo umjesto tebe.':['Time is up – the computer played for you.','Zeit abgelaufen – der Computer hat für dich gespielt.','Temps écoulé – l’ordinateur a joué à ta place.','Tempo scaduto – il computer ha giocato per te.','Se acabó el tiempo: el ordenador jugó por ti.'],
+'Mus':['Forced','Muss','Obligé','Obbligo','Obligado'],
+'Bela!':['Bela!','Bela!','Belote !','Bela!','¡Bela!'],
+'Najprije se zove adut.':['First the trump is chosen.','Zuerst wird Trumpf angesagt.','D’abord on choisit l’atout.','Prima si sceglie la briscola.','Primero se elige el triunfo.'],
+'Nisi na redu.':['It’s not your turn.','Du bist nicht dran.','Ce n’est pas ton tour.','Non è il tuo turno.','No es tu turno.'],
+/* ---- engine: poruke i zvanja ---- */
+'Moraš poštivati boju ({s}).':['You must follow suit ({s}).','Du musst Farbe bekennen ({s}).','Tu dois fournir la couleur ({s}).','Devi rispondere al seme ({s}).','Debes seguir el palo ({s}).'],
+'Moraš baciti jaču kartu (iber).':['You must play a higher card.','Du musst eine höhere Karte spielen (überstechen).','Tu dois monter (jouer plus fort).','Devi giocare una carta più alta.','Debes jugar una carta más alta.'],
+'Moraš baciti jači adut.':['You must play a higher trump.','Du musst einen höheren Trumpf spielen.','Tu dois monter à l’atout.','Devi giocare una briscola più alta.','Debes jugar un triunfo más alto.'],
+'Nemaš boju – moraš baciti adut ({s}).':['You can’t follow suit – you must trump ({s}).','Du hast die Farbe nicht – du musst trumpfen ({s}).','Tu n’as pas la couleur – tu dois couper ({s}).','Non hai il seme – devi giocare briscola ({s}).','No tienes el palo: debes jugar triunfo ({s}).'],
+'Ta karta nije dopuštena.':['That card is not allowed.','Diese Karte ist nicht erlaubt.','Cette carte n’est pas permise.','Questa carta non è consentita.','Esa carta no está permitida.'],
+'4 {r} ({p})':['Four {r} ({p})','Vier {r} ({p})','Carré de {r} ({p})','Quattro {r} ({p})','Cuatro {r} ({p})'],
+'BELOT – 8 u nizu':['BELOT – 8 in a row','BELOT – 8 in Folge','BELOT – 8 à la suite','BELOT – 8 in scala','BELOT – 8 seguidas'],
+'zvanje ({p})':['declaration ({p})','Meldung ({p})','annonce ({p})','dichiarazione ({p})','canto ({p})'],
+'{n} u nizu {s} do {r} ({p})':['{n} in a row {s} up to {r} ({p})','{n} in Folge {s} bis {r} ({p})','{n} à la suite {s} jusqu’au {r} ({p})','{n} in scala {s} fino a {r} ({p})','{n} seguidas {s} hasta {r} ({p})'],
+/* ---- početna ---- */
+'Nastavi igru':['Continue game','Spiel fortsetzen','Continuer la partie','Continua la partita','Continuar partida'],
+'Nova igra protiv računala':['New game vs computer','Neues Spiel gegen den Computer','Nouvelle partie contre l’ordinateur','Nuova partita contro il computer','Nueva partida contra el ordenador'],
+'Igraj protiv računala':['Play vs computer','Gegen den Computer spielen','Jouer contre l’ordinateur','Gioca contro il computer','Jugar contra el ordenador'],
+'Igraj online':['Play online','Online spielen','Jouer en ligne','Gioca online','Jugar en línea'],
+'s prijateljima, kodom sobe':['with friends, using a room code','mit Freunden, per Raumcode','avec des amis, avec un code de salle','con amici, con il codice stanza','con amigos, con código de sala'],
+'Pravila':['Rules','Regeln','Règles','Regole','Reglas'],
+'Postavke':['Settings','Einstellungen','Réglages','Impostazioni','Ajustes'],
+'Jezik':['Language','Sprache','Langue','Lingua','Idioma'],
+'Odaberi jezik':['Choose your language','Sprache wählen','Choisis ta langue','Scegli la lingua','Elige tu idioma'],
+'verzija {v}':['version {v}','Version {v}','version {v}','versione {v}','versión {v}'],
+'Nova verzija {v}':['New version {v}','Neue Version {v}','Nouvelle version {v}','Nuova versione {v}','Nueva versión {v}'],
+'preuzmi i instaliraj preko postojeće':['download and install over the current one','herunterladen und über die alte installieren','télécharger et installer par-dessus','scarica e installa sopra quella attuale','descargar e instalar encima de la actual'],
+'Nova igra?':['New game?','Neues Spiel?','Nouvelle partie ?','Nuova partita?','¿Nueva partida?'],
+'Spremljena partija ({s}) će se poništiti.':['The saved game ({s}) will be discarded.','Das gespeicherte Spiel ({s}) wird verworfen.','La partie sauvegardée ({s}) sera effacée.','La partita salvata ({s}) verrà cancellata.','La partida guardada ({s}) se borrará.'],
+'Odustani':['Cancel','Abbrechen','Annuler','Annulla','Cancelar'],
+'Da, nova igra':['Yes, new game','Ja, neues Spiel','Oui, nouvelle partie','Sì, nuova partita','Sí, nueva partida'],
+/* ---- rezultat ---- */
+'Imaš 8 karata u nizu':['You have 8 cards in a row','Du hast 8 Karten in Folge','Tu as 8 cartes à la suite','Hai 8 carte in scala','Tienes 8 cartas seguidas'],
+'{n} ima 8 karata u nizu':['{n} has 8 cards in a row','{n} hat 8 Karten in Folge','{n} a 8 cartes à la suite','{n} ha 8 carte in scala','{n} tiene 8 cartas seguidas'],
+'MI smo odmah pobijedili!':['WE win straight away!','WIR haben sofort gewonnen!','NOUS gagnons immédiatement !','NOI vinciamo subito!','¡NOSOTROS ganamos al instante!'],
+'ONI su odmah pobijedili!':['THEY win straight away!','SIE haben sofort gewonnen!','EUX gagnent immédiatement !','LORO vincono subito!','¡ELLOS ganan al instante!'],
+'PROLAZ':['MADE IT','GESCHAFFT','RÉUSSI','PASSATA','CUMPLIDO'],
+'PAD!':['FAILED!','DURCHGEFALLEN!','DEDANS !','CADUTA!','¡FALLADO!'],
+'Karte + zadnji štih':['Cards + last trick','Karten + letzter Stich','Cartes + dernier pli','Carte + ultima presa','Cartas + última baza'],
+'Bela':['Bela','Bela','Belote','Bela','Bela'],
+'Štiglja':['Capot','Kapot','Capot','Cappotto','Capote'],
+'Ukupno (od {n})':['Total (of {n})','Gesamt (von {n})','Total (sur {n})','Totale (su {n})','Total (de {n})'],
+'Upisuje se':['Scored','Wird notiert','Marqué','Si segna','Se anota'],
+'MI nismo skupili više od pola ({n}) – svi bodovi idu protivniku.':['WE did not get more than half ({n}) – all points go to the opponents.','WIR haben nicht mehr als die Hälfte ({n}) – alle Punkte gehen an den Gegner.','NOUS n’avons pas plus de la moitié ({n}) – tous les points vont à l’adversaire.','NOI non abbiamo più della metà ({n}) – tutti i punti agli avversari.','NOSOTROS no llegamos a más de la mitad ({n}): todos los puntos son para el rival.'],
+'ONI nisu skupili više od pola ({n}) – svi bodovi idu nama.':['THEY did not get more than half ({n}) – all points go to us.','SIE haben nicht mehr als die Hälfte ({n}) – alle Punkte gehen an uns.','EUX n’ont pas plus de la moitié ({n}) – tous les points sont pour nous.','LORO non hanno più della metà ({n}) – tutti i punti a noi.','ELLOS no llegaron a más de la mitad ({n}): todos los puntos son nuestros.'],
+'Stanje':['Score','Stand','Score','Punteggio','Marcador'],
+'Neriješeno!':['Draw!','Unentschieden!','Égalité !','Pareggio!','¡Empate!'],
+'🏆 POBIJEDILI SMO!':['🏆 WE WON!','🏆 WIR HABEN GEWONNEN!','🏆 NOUS AVONS GAGNÉ !','🏆 ABBIAMO VINTO!','🏆 ¡HEMOS GANADO!'],
+'Pobijedili su ONI':['THEY won','SIE haben gewonnen','EUX ont gagné','Hanno vinto LORO','Han ganado ELLOS'],
+'Oba para imaju jednako bodova – svaki par dobiva po pola boda.':['Both teams have the same score – each team gets half a point.','Beide Paare haben gleich viele Punkte – jedes Paar bekommt einen halben Punkt.','Les deux équipes sont à égalité – chacune reçoit un demi-point.','Le due coppie hanno lo stesso punteggio – ognuna prende mezzo punto.','Ambas parejas tienen los mismos puntos: cada una recibe medio punto.'],
+'Nova igra':['New game','Neues Spiel','Nouvelle partie','Nuova partita','Nueva partida'],
+'Bodovna lista':['Score sheet','Punkteliste','Feuille de score','Segnapunti','Hoja de puntos'],
+'Sljedeće dijeljenje ▶':['Next deal ▶','Nächste Runde ▶','Donne suivante ▶','Mano successiva ▶','Siguiente mano ▶'],
+/* ---- izbornik ---- */
+'Početna stranica':['Home screen','Startseite','Écran d’accueil','Schermata iniziale','Pantalla de inicio'],
+'Zatvori':['Close','Schließen','Fermer','Chiudi','Cerrar'],
+'Trenutna partija će se prekinuti, a bodovi poništiti.':['The current game will end and the score will be reset.','Das aktuelle Spiel wird beendet und die Punkte gelöscht.','La partie en cours sera arrêtée et le score effacé.','La partita in corso verrà interrotta e i punti azzerati.','La partida actual terminará y los puntos se borrarán.'],
+'Još nema odigranih dijeljenja.':['No deals played yet.','Noch keine Runden gespielt.','Aucune donne jouée pour l’instant.','Nessuna mano giocata finora.','Aún no se ha jugado ninguna mano.'],
+'„—“ = pad · igra se do {n}':['“—” = failed · game to {n}','„—“ = durchgefallen · Spiel bis {n}','« — » = dedans · partie en {n}','«—» = caduta · partita a {n}','«—» = fallo · partida a {n}'],
+'Štih nosi {n} ({t}), {p} bodova.':['{n} takes the trick ({t}), {p} points.','{n} bekommt den Stich ({t}), {p} Punkte.','{n} remporte le pli ({t}), {p} points.','{n} prende la presa ({t}), {p} punti.','{n} gana la baza ({t}), {p} puntos.'],
+/* ---- postavke ---- */
+'Pravila online partije bira domaćin u čekaonici.':['The host chooses the rules of an online game in the waiting room.','Die Regeln eines Online-Spiels wählt der Gastgeber im Warteraum.','L’hôte choisit les règles de la partie en ligne dans la salle d’attente.','Le regole della partita online le sceglie l’host nella sala d’attesa.','El anfitrión elige las reglas de la partida en línea en la sala de espera.'],
+'Igra se do':['Play to','Spiel bis','Partie en','Si gioca a','Se juega a'],
+'Protivnici':['Opponents','Gegner','Adversaires','Avversari','Rivales'],
+'Jako = računalo „razmišlja“ simulacijom':['Strong = the computer “thinks” by simulation','Stark = der Computer „denkt“ per Simulation','Fort = l’ordinateur « réfléchit » par simulation','Forte = il computer “pensa” con simulazioni','Fuerte = el ordenador «piensa» con simulaciones'],
+'Lagano':['Easy','Leicht','Facile','Facile','Fácil'],
+'Jako':['Strong','Stark','Fort','Forte','Fuerte'],
+'Vrijeme za potez':['Time per move','Zeit pro Zug','Temps par coup','Tempo per mossa','Tiempo por jugada'],
+'kad istekne, računalo odigra slabiji potez umjesto tebe':['when it runs out, the computer plays a weaker move for you','wenn sie abläuft, spielt der Computer einen schwächeren Zug für dich','à la fin du temps, l’ordinateur joue un coup plus faible à ta place','allo scadere, il computer gioca una mossa più debole per te','al acabarse, el ordenador hace una jugada más débil por ti'],
+'kad istekne, računalo odigra slabiji potez':['when it runs out, the computer plays a weaker move','wenn sie abläuft, spielt der Computer einen schwächeren Zug','à la fin du temps, l’ordinateur joue un coup plus faible','allo scadere, il computer gioca una mossa più debole','al acabarse, el ordenador hace una jugada más débil'],
+'Bez ograničenja':['No limit','Unbegrenzt','Illimité','Nessun limite','Sin límite'],
+'Štiglja (svi štihovi) +90':['Capot (all tricks) +90','Kapot (alle Stiche) +90','Capot (tous les plis) +90','Cappotto (tutte le prese) +90','Capote (todas las bazas) +90'],
+'Štiglja +90':['Capot +90','Kapot +90','Capot +90','Cappotto +90','Capote +90'],
+'Obavezno nadrezivanje':['Must over-trump','Überstechpflicht','Obligation de monter à l’atout','Obbligo di superare la briscola','Obligación de montar el triunfo'],
+'bez boje moraš baciti jači adut od već bačenog, ako ga imaš':['without the suit you must play a higher trump than the one already played, if you have it','ohne die Farbe musst du einen höheren Trumpf als den schon gespielten legen, wenn du ihn hast','sans la couleur, tu dois jouer un atout plus fort que celui déjà joué, si tu l’as','senza il seme devi giocare una briscola più alta di quella già giocata, se ce l’hai','sin el palo debes jugar un triunfo más alto que el ya jugado, si lo tienes'],
+'Jednako zvanje: prednost adutu':['Equal declarations: trump wins','Gleiche Meldung: Trumpf hat Vorrang','Annonces égales : l’atout gagne','Dichiarazioni uguali: vince la briscola','Cantos iguales: gana el triunfo'],
+'inače prednost ima onaj bliži djelitelju s desne':['otherwise the player nearest to the dealer’s right wins','sonst hat der Spieler rechts neben dem Geber Vorrang','sinon c’est le joueur le plus proche à droite du donneur','altrimenti vince chi è più vicino alla destra del mazziere','si no, gana el más cercano a la derecha del repartidor'],
+'Brzina igre':['Game speed','Spieltempo','Vitesse du jeu','Velocità di gioco','Velocidad del juego'],
+'vrijedi za računalne igrače kad si domaćin':['applies to computer players when you are the host','gilt für Computerspieler, wenn du Gastgeber bist','pour les joueurs ordinateur quand tu es l’hôte','vale per i giocatori computer quando sei l’host','se aplica a los jugadores ordenador cuando eres anfitrión'],
+'Sporo':['Slow','Langsam','Lent','Lenta','Lenta'],
+'Normalno':['Normal','Normal','Normal','Normale','Normal'],
+'Brzo':['Fast','Schnell','Rapide','Veloce','Rápida'],
+'Izgled karata':['Cards','Kartenbild','Cartes','Carte','Cartas'],
+'Klasične slike':['Classic pictures','Klassische Bilder','Images classiques','Immagini classiche','Imágenes clásicas'],
+'Jednostavne':['Simple','Einfach','Simples','Semplici','Sencillas'],
+'Karte u 4 boje':['Four-colour cards','Karten in 4 Farben','Cartes en 4 couleurs','Carte a 4 colori','Cartas de 4 colores'],
+'♦ plavo, ♣ zeleno (samo jednostavne karte)':['♦ blue, ♣ green (simple cards only)','♦ blau, ♣ grün (nur einfache Karten)','♦ bleu, ♣ vert (cartes simples seulement)','♦ blu, ♣ verde (solo carte semplici)','♦ azul, ♣ verde (solo cartas sencillas)'],
+'Bacanje s dva dodira':['Two taps to play','Mit zwei Tipps spielen','Jouer en deux touches','Gioca con due tocchi','Jugar con dos toques'],
+'prvi dodir označi, drugi baci kartu':['the first tap selects, the second plays the card','erster Tipp markiert, zweiter spielt die Karte','la première touche choisit, la seconde joue la carte','il primo tocco seleziona, il secondo gioca la carta','el primer toque marca, el segundo juega la carta'],
+'Gotovo':['Done','Fertig','Terminé','Fatto','Listo'],
+/* ---- online ---- */
+'Igrač':['Player','Spieler','Joueur','Giocatore','Jugador'],
+'Baza je odbila zahtjev (sigurnosna pravila). Možda je mjesto upravo zauzeto – pokušaj ponovno.':['The database refused the request (security rules). The seat may have just been taken – try again.','Die Datenbank hat die Anfrage abgelehnt (Sicherheitsregeln). Vielleicht wurde der Platz gerade besetzt – versuche es erneut.','La base a refusé la demande (règles de sécurité). La place vient peut-être d’être prise – réessaie.','Il database ha rifiutato la richiesta (regole di sicurezza). Forse il posto è appena stato preso – riprova.','La base de datos rechazó la petición (reglas de seguridad). Quizá el sitio acaba de ocuparse: inténtalo de nuevo.'],
+'Nema veze s internetom.':['No internet connection.','Keine Internetverbindung.','Pas de connexion Internet.','Nessuna connessione a Internet.','Sin conexión a Internet.'],
+'Online igra još nije podešena: vlasnik aplikacije treba napraviti besplatni Firebase projekt i upisati podatke u web/firebase-config.js (upute su u README.md).':['Online play is not set up yet: the app owner needs to create a free Firebase project and enter its details in web/firebase-config.js (see README.md).','Online-Spiel ist noch nicht eingerichtet: Der Besitzer der App muss ein kostenloses Firebase-Projekt anlegen und in web/firebase-config.js eintragen (siehe README.md).','Le jeu en ligne n’est pas encore configuré : le propriétaire de l’appli doit créer un projet Firebase gratuit et le renseigner dans web/firebase-config.js (voir README.md).','Il gioco online non è ancora configurato: il proprietario dell’app deve creare un progetto Firebase gratuito e inserirlo in web/firebase-config.js (vedi README.md).','El juego en línea aún no está configurado: el dueño de la app debe crear un proyecto gratuito de Firebase y ponerlo en web/firebase-config.js (ver README.md).'],
+'Za probu na jednom računalu otvori igru s dodatkom ?local=1 u adresi, u više kartica preglednika.':['To test on one computer, open the game with ?local=1 added to the address, in several browser tabs.','Zum Testen auf einem Computer öffne das Spiel mit ?local=1 in der Adresse in mehreren Browser-Tabs.','Pour tester sur un seul ordinateur, ouvre le jeu avec ?local=1 dans l’adresse, dans plusieurs onglets.','Per provare su un solo computer, apri il gioco con ?local=1 nell’indirizzo, in più schede del browser.','Para probar en un solo ordenador, abre el juego con ?local=1 en la dirección, en varias pestañas.'],
+'Lokalni test: svaka kartica preglednika je jedan igrač.':['Local test: each browser tab is one player.','Lokaler Test: jeder Browser-Tab ist ein Spieler.','Test local : chaque onglet est un joueur.','Test locale: ogni scheda del browser è un giocatore.','Prueba local: cada pestaña es un jugador.'],
+'Tvoje ime':['Your name','Dein Name','Ton nom','Il tuo nome','Tu nombre'],
+'npr. {n}':['e.g. {n}','z. B. {n}','ex. {n}','es. {n}','p. ej. {n}'],
+'Lobby – dostupne sobe':['Lobby – open rooms','Lobby – offene Räume','Lobby – salles disponibles','Lobby – stanze disponibili','Lobby – salas disponibles'],
+'Napravi javnu sobu':['Create public room','Öffentlichen Raum erstellen','Créer une salle publique','Crea stanza pubblica','Crear sala pública'],
+'Napravi privatnu sobu':['Create private room','Privaten Raum erstellen','Créer une salle privée','Crea stanza privata','Crear sala privada'],
+'Javna soba se vidi u lobbyju i svatko može ući. U privatnu se ulazi samo kodom.':['A public room is listed in the lobby and anyone can join. A private room can only be joined with its code.','Ein öffentlicher Raum steht in der Lobby und jeder kann beitreten. Einem privaten Raum tritt man nur mit dem Code bei.','Une salle publique apparaît dans le lobby et tout le monde peut entrer. On n’entre dans une salle privée qu’avec son code.','Una stanza pubblica è visibile nella lobby e chiunque può entrare. In quella privata si entra solo con il codice.','Una sala pública aparece en el lobby y cualquiera puede entrar. En una privada solo se entra con el código.'],
+'ili uđi u privatnu sobu kodom':['or join a private room with a code','oder mit Code einem privaten Raum beitreten','ou rejoins une salle privée avec un code','oppure entra in una stanza privata con il codice','o entra en una sala privada con un código'],
+'Kod sobe':['Room code','Raumcode','Code de la salle','Codice stanza','Código de sala'],
+'Uđi kodom':['Join with code','Mit Code beitreten','Entrer avec le code','Entra con il codice','Entrar con código'],
+'Upiši svoje ime.':['Enter your name.','Gib deinen Namen ein.','Saisis ton nom.','Scrivi il tuo nome.','Escribe tu nombre.'],
+'Kod sobe ima 5 znakova.':['The room code has 5 characters.','Der Raumcode hat 5 Zeichen.','Le code de la salle a 5 caractères.','Il codice stanza ha 5 caratteri.','El código de sala tiene 5 caracteres.'],
+'Pričekaj trenutak…':['Just a moment…','Einen Moment…','Un instant…','Un momento…','Un momento…'],
+'Učitavanje soba…':['Loading rooms…','Räume werden geladen…','Chargement des salles…','Caricamento stanze…','Cargando salas…'],
+'{n}/4 igrača':['{n}/4 players','{n}/4 Spieler','{n}/4 joueurs','{n}/4 giocatori','{n}/4 jugadores'],
+'čeka igrače':['waiting for players','wartet auf Spieler','attend des joueurs','in attesa di giocatori','esperando jugadores'],
+'igra u tijeku':['game in progress','Spiel läuft','partie en cours','partita in corso','partida en curso'],
+'do {n}':['to {n}','bis {n}','en {n}','a {n}','a {n}'],
+'Uđi':['Join','Beitreten','Entrer','Entra','Entrar'],
+'puna':['full','voll','pleine','piena','llena'],
+'Trenutno nema javnih soba.':['There are no public rooms right now.','Zurzeit gibt es keine öffentlichen Räume.','Aucune salle publique pour le moment.','Al momento non ci sono stanze pubbliche.','Ahora mismo no hay salas públicas.'],
+'Napravi svoju javnu sobu pa će je drugi vidjeti ovdje.':['Create your own public room and others will see it here.','Erstelle deinen eigenen öffentlichen Raum, dann sehen ihn die anderen hier.','Crée ta salle publique et les autres la verront ici.','Crea la tua stanza pubblica e gli altri la vedranno qui.','Crea tu propia sala pública y los demás la verán aquí.'],
+'Javne sobe – popis se sam osvježava. U sobu u tijeku ulaziš na mjesto računala.':['Public rooms – the list updates itself. In a game in progress you take a computer’s seat.','Öffentliche Räume – die Liste aktualisiert sich selbst. In ein laufendes Spiel kommst du auf den Platz eines Computers.','Salles publiques – la liste se met à jour toute seule. Dans une partie en cours, tu prends la place d’un ordinateur.','Stanze pubbliche – l’elenco si aggiorna da solo. In una partita in corso prendi il posto di un computer.','Salas públicas: la lista se actualiza sola. En una partida en curso ocupas el sitio de un ordenador.'],
+'Spajanje…':['Connecting…','Verbinden…','Connexion…','Connessione…','Conectando…'],
+'Pokušaj ponovno.':['Please try again.','Bitte erneut versuchen.','Réessaie.','Riprova.','Inténtalo de nuevo.'],
+'Ulazak u sobu {c}…':['Joining room {c}…','Raum {c} wird betreten…','Entrée dans la salle {c}…','Ingresso nella stanza {c}…','Entrando en la sala {c}…'],
+'Soba {c} ne postoji.':['Room {c} does not exist.','Raum {c} existiert nicht.','La salle {c} n’existe pas.','La stanza {c} non esiste.','La sala {c} no existe.'],
+'Soba {c} je puna.':['Room {c} is full.','Raum {c} ist voll.','La salle {c} est pleine.','La stanza {c} è piena.','La sala {c} está llena.'],
+'Soba {c} je zatvorena.':['Room {c} has been closed.','Raum {c} wurde geschlossen.','La salle {c} a été fermée.','La stanza {c} è stata chiusa.','La sala {c} se ha cerrado.'],
+'Više nisi za stolom u sobi {c}.':['You are no longer at the table in room {c}.','Du sitzt nicht mehr am Tisch in Raum {c}.','Tu n’es plus à la table de la salle {c}.','Non sei più al tavolo nella stanza {c}.','Ya no estás en la mesa de la sala {c}.'],
+'ti':['you','du','toi','tu','tú'],
+'nije spojen':['not connected','nicht verbunden','non connecté','non connesso','no conectado'],
+'računalo':['computer','Computer','ordinateur','computer','ordenador'],
+'dodirni za sjesti':['tap to sit here','tippen zum Hinsetzen','touche pour t’asseoir','tocca per sederti','toca para sentarte'],
+'Soba {c}':['Room {c}','Raum {c}','Salle {c}','Stanza {c}','Sala {c}'],
+'Pošalji kod prijateljima. Dodirni prazno mjesto za promjenu mjesta – partner ti je mjesto gore. Prazna mjesta igra računalo.':['Send the code to your friends. Tap an empty seat to move – your partner sits at the top. The computer plays the empty seats.','Schicke den Code an deine Freunde. Tippe auf einen freien Platz, um zu wechseln – dein Partner sitzt oben. Freie Plätze spielt der Computer.','Envoie le code à tes amis. Touche une place libre pour changer – ton partenaire est en haut. L’ordinateur joue les places vides.','Invia il codice agli amici. Tocca un posto libero per spostarti – il compagno è in alto. I posti vuoti li gioca il computer.','Envía el código a tus amigos. Toca un sitio libre para cambiarte: tu compañero está arriba. El ordenador juega los sitios vacíos.'],
+'bira domaćin':['chosen by the host','wählt der Gastgeber','choisies par l’hôte','le sceglie l’host','las elige el anfitrión'],
+'Javna soba':['Public room','Öffentlicher Raum','Salle publique','Stanza pubblica','Sala pública'],
+'vidi se u lobbyju; inače se ulazi samo kodom':['listed in the lobby; otherwise join only by code','in der Lobby sichtbar; sonst nur per Code','visible dans le lobby ; sinon entrée par code uniquement','visibile nella lobby; altrimenti solo con codice','visible en el lobby; si no, solo con código'],
+'Računalni igrači':['Computer players','Computerspieler','Joueurs ordinateur','Giocatori computer','Jugadores ordenador'],
+'Pokreni igru ▶':['Start game ▶','Spiel starten ▶','Lancer la partie ▶','Avvia partita ▶','Empezar partida ▶'],
+'Čeka se da domaćin pokrene igru…':['Waiting for the host to start the game…','Warten, bis der Gastgeber das Spiel startet…','En attente du lancement par l’hôte…','In attesa che l’host avvii la partita…','Esperando a que el anfitrión empiece la partida…'],
+'Pošalji kod':['Send code','Code senden','Envoyer le code','Invia codice','Enviar código'],
+'Izađi iz sobe':['Leave room','Raum verlassen','Quitter la salle','Esci dalla stanza','Salir de la sala'],
+'Igraj Belot sa mnom! Kod sobe: {c}':['Play Belot with me! Room code: {c}','Spiel Belot mit mir! Raumcode: {c}','Joue au Belot avec moi ! Code de la salle : {c}','Gioca a Belot con me! Codice stanza: {c}','¡Juega al Belot conmigo! Código de sala: {c}'],
+'Kod {c} je kopiran.':['Code {c} copied.','Code {c} kopiert.','Code {c} copié.','Codice {c} copiato.','Código {c} copiado.'],
+'Kod sobe: {c}':['Room code: {c}','Raumcode: {c}','Code de la salle : {c}','Codice stanza: {c}','Código de sala: {c}'],
+'Izaći iz sobe?':['Leave the room?','Raum verlassen?','Quitter la salle ?','Uscire dalla stanza?','¿Salir de la sala?'],
+'Ti si domaćin – soba će se zatvoriti za sve igrače.':['You are the host – the room will close for all players.','Du bist Gastgeber – der Raum wird für alle geschlossen.','Tu es l’hôte – la salle sera fermée pour tous.','Sei l’host – la stanza verrà chiusa per tutti.','Eres el anfitrión: la sala se cerrará para todos.'],
+'Na tvoje mjesto sjest će računalo. Možeš se vratiti kodom {c} ako je mjesto slobodno.':['The computer will take your seat. You can come back with code {c} if the seat is free.','Der Computer übernimmt deinen Platz. Mit dem Code {c} kannst du zurückkommen, wenn der Platz frei ist.','L’ordinateur prendra ta place. Tu peux revenir avec le code {c} si la place est libre.','Il computer prenderà il tuo posto. Puoi tornare con il codice {c} se il posto è libero.','El ordenador ocupará tu sitio. Puedes volver con el código {c} si el sitio está libre.'],
+'Ostani':['Stay','Bleiben','Rester','Resta','Quedarme'],
+'Izađi':['Leave','Verlassen','Quitter','Esci','Salir'],
+'tebe':['you','dich','toi','te','ti'],
+'Nova partija':['New match','Neue Partie','Nouvelle partie','Nuova partita','Nueva partida'],
+'Natrag u čekaonicu':['Back to waiting room','Zurück in den Warteraum','Retour à la salle d’attente','Torna alla sala d’attesa','Volver a la sala de espera'],
+'Domaćin može pokrenuti novu partiju.':['The host can start a new match.','Der Gastgeber kann eine neue Partie starten.','L’hôte peut lancer une nouvelle partie.','L’host può avviare una nuova partita.','El anfitrión puede empezar una nueva partida.'],
+'Pošalji kod sobe':['Send room code','Raumcode senden','Envoyer le code de la salle','Invia codice stanza','Enviar código de sala'],
+'Prekini partiju (čekaonica)':['Stop the match (waiting room)','Partie abbrechen (Warteraum)','Arrêter la partie (salle d’attente)','Interrompi la partita (sala d’attesa)','Detener la partida (sala de espera)'],
+'domaćin nije spojen':['host not connected','Gastgeber nicht verbunden','hôte non connecté','host non connesso','anfitrión no conectado'],
+'Domaćin':['Host','Gastgeber','Hôte','Host','Anfitrión'],
+};
+
+/* ---------------- pravila, puni tekst po jeziku ---------------- */
+const RULES={
+hr:`<h2>Pravila – Bela u četvero</h2>
+<p><b>MI</b> (Ti + Partner gore) igramo protiv para <b>ONI</b> (Lijevi + Desni). Igra se s 32 karte, sve u smjeru suprotnom od kazaljke na satu.</p>
+<h3>Dijeljenje i adut</h3><ul><li>Svatko dobije 6 karata + 2 karte talona (talon se otvara tek kad je adut zvan).</li><li>Prvi zove igrač desno od djelitelja: odredi adut ili kaže „dalje“. Djelitelj mora zvati (<b>mus</b>).</li></ul>
+<h3>Vrijednost karata</h3><table class="vals"><tr><th>U adutu</th><th></th><th>Nije adut</th><th></th></tr><tr><td>Dečko (J)</td><td>20</td><td>As</td><td>11</td></tr><tr><td>Devetka</td><td>14</td><td>Desetka</td><td>10</td></tr><tr><td>As</td><td>11</td><td>Kralj</td><td>4</td></tr><tr><td>Desetka</td><td>10</td><td>Dama</td><td>3</td></tr><tr><td>Kralj</td><td>4</td><td>Dečko</td><td>2</td></tr><tr><td>Dama</td><td>3</td><td>9, 8, 7</td><td>0</td></tr><tr><td>8, 7</td><td>0</td><td></td><td></td></tr></table><p>Zadnji štih nosi još 10 bodova – ukupno 162 u igri.</p>
+<h3>Zvanja</h3><ul><li>4 dečka 200, 4 devetke 150, 4 asa / desetke / kralja / dame 100 (8 i 7 ne vrijede).</li><li>Niz u istoj boji (A K Q J 10 9 8 7): 3 karte 20, 4 karte 50, 5–7 karata 100.</li><li>Četiri iste jače su od niza od 5. Kod nizova iste duljine jači je onaj s višom kartom; kod potpuno jednakih prednost ima igrač bliži djelitelju s desne.</li><li>Zvanja dobiva samo par s najjačim zvanjem – ali sva svoja (oba partnera).</li><li>Zvanje moraš sam pronaći: nakon zvanja aduta na pitanje <b>Imaš li zvanja?</b> odgovori <b>Nemam</b> ili <b>Imam</b>, zatim u ruci označi karte koje zoveš i dodirni <b>Zovi 20</b>, <b>Zovi 50</b>… Možeš i ne zvati – ponekad se isplati.</li><li>Za svaki potez ima se 20 sekundi (može se promijeniti u postavkama). Kad istekne, računalo odigra slabiji potez umjesto tebe.</li><li><b>Belot</b> – 8 karata u nizu iste boje: odmah dobivena cijela partija.</li><li><b>Bela</b> – kralj i dama u adutu: +20, najavljuje se kod bacanja prve od te dvije karte (aplikacija to radi sama).</li></ul>
+<h3>Bacanje</h3><ul><li>Mora se poštivati boja i baciti jača karta ako je imaš (<b>iber</b>).</li><li>Ako nemaš boju – moraš baciti adut (i to jači od već bačenog aduta ako ga imaš). Ako nemaš ni adut – bilo koja karta.</li><li>Kad je boja presječena adutom, oni koji imaju boju ne moraju ibrati.</li><li>Aplikacija ne dopušta nepravilno bacanje – dopuštene karte su istaknute.</li></ul>
+<h3>Bodovanje</h3><ul><li>Par koji je zvao mora skupiti više od pola svih bodova (karte + zvanja + bela). Tada svaki par upisuje svoje.</li><li>Ako ne skupi – <b>pad</b>: sve bodove dobiva protivnik, a padu se upisuje crtica.</li><li>Štiglja (svi štihovi): +90 (može se isključiti u postavkama).</li><li>Pobjeđuje par koji prvi skupi 1001 (ili po izboru 501/701). Ako oba prijeđu granicu, pobjeđuje onaj s više bodova; kod jednakih – neriješeno.</li></ul>
+<h3>Kako dobro igrati</h3>
+<p>Bela nije igra u kojoj je najvažnije što više zvati, nego pravilna procjena i kombinatorika.</p>
+<ul><li><b>Zvanje:</b> zovi tek kad imaš otprilike 70 % izgleda za prolaz. Forsirana zvanja donose malo bodova uz velik rizik pada.</li>
+<li>Ne zove se na asa. Primjer lošeg zvanja: as, desetka i dama u jednoj boji bez drugih aseva i punih karata – ako partner nema dečka i stranog asa, pad je vjerojatan. Isto vrijedi za 7, 8, 9 bez pratnje.</li>
+<li>Asevi sa strane su vrlo važni za prolaz, čak i uz 4 manja aduta. Dečko s 2 manja aduta i 2 strana asa je skoro siguran prolaz. Puno malih aduta bez pratnje je velik rizik.</li>
+<li><b>Broji adute</b> – tako znaš kad ostale boje postaju ključne.</li>
+<li><b>Pravilno se odbacuj:</b> kad partner izvlači adute, nakon odgovora na adute odbacuj boje u kojima nemaš asa, a boju s asom čuvaj. Partner tako zna koju boju ti treba otvoriti. Ako nemaš nijednog asa, odbacuj odmah po jednu kartu iz svake boje (od najslabije), da partner što prije vidi da nemaš ništa.</li>
+<li>Kad si zvao i prošao si, pokušaj štih-mač: nakon što pokupiš svoje štihove, otvori partneru boju koju je čuvao.</li>
+<li>Ako pokupiš štih koji je partner započeo, <b>vrati mu tu boju</b> – ili mu je najduža, ili želi spasiti punog aduta.</li>
+<li>Partner je zvao, a ti si prvi na štihu: solo 9 u adutu podigravaš samo ako je partner zvanjem pokazao dečka; solo 7 se podigrava. Kad je partner zvao na mus, podigraj mu aduta.</li></ul>
+<p style="font-size:13px;color:#666">Računalni igrači igraju po ovim pravilima i čitaju tvoja odbacivanja kad ti je partner.</p>
+<h3>Online igra</h3><ul><li>Jedan igrač napravi sobu: <b>javnu</b> (vidi se u lobbyju) ili <b>privatnu</b> (ulazi se kodom od 5 znakova). Prazna mjesta igra računalo.</li><li>Mobitel domaćina vodi igru – neka mu aplikacija ostane otvorena dok se igra.</li><li>Ako se netko odspoji, nakon nekoliko sekundi umjesto njega igra računalo dok se ne vrati.</li></ul>`,
+
+en:`<h2>Rules – Four-player Bela</h2>
+<p><b>WE</b> (You + Partner at the top) play against <b>THEY</b> (Left + Right). The game uses 32 cards and everything goes anticlockwise.</p>
+<h3>Dealing and trump</h3><ul><li>Everyone gets 6 cards + 2 cards in the talon (the talon is turned over only once trump has been called).</li><li>The player to the dealer’s right speaks first: he names the trump suit or says “pass”. The dealer must call (<b>forced</b>).</li></ul>
+<h3>Card values</h3><table class="vals"><tr><th>Trump</th><th></th><th>Not trump</th><th></th></tr><tr><td>Jack (J)</td><td>20</td><td>Ace</td><td>11</td></tr><tr><td>Nine</td><td>14</td><td>Ten</td><td>10</td></tr><tr><td>Ace</td><td>11</td><td>King</td><td>4</td></tr><tr><td>Ten</td><td>10</td><td>Queen</td><td>3</td></tr><tr><td>King</td><td>4</td><td>Jack</td><td>2</td></tr><tr><td>Queen</td><td>3</td><td>9, 8, 7</td><td>0</td></tr><tr><td>8, 7</td><td>0</td><td></td><td></td></tr></table><p>The last trick is worth 10 more points – 162 in total.</p>
+<h3>Declarations</h3><ul><li>Four jacks 200, four nines 150, four aces / tens / kings / queens 100 (8s and 7s do not count).</li><li>Sequence in one suit (A K Q J 10 9 8 7): 3 cards 20, 4 cards 50, 5–7 cards 100.</li><li>Four of a kind beats a sequence of 5. Between sequences of the same length the one with the higher card wins; if they are exactly equal, the player nearest to the dealer’s right wins.</li><li>Only the team with the strongest declaration scores – but then all of its declarations (both partners).</li><li>You must find your declarations yourself: after trump is called, answer <b>Do you have declarations?</b> with <b>No</b> or <b>Yes</b>, then tap the cards you declare and press <b>Declare 20</b>, <b>Declare 50</b>… You may also keep quiet – sometimes it pays.</li><li>Each move has 20 seconds (can be changed in Settings). When time runs out, the computer plays a weaker move for you.</li><li><b>Belot</b> – 8 cards in a row of one suit: the whole match is won at once.</li><li><b>Bela</b> – king and queen of trump: +20, announced when the first of the two is played (the app does it for you).</li></ul>
+<h3>Playing</h3><ul><li>You must follow suit and play a higher card if you have one.</li><li>If you cannot follow suit you must play a trump (higher than any trump already played, if you can). With no trump, any card.</li><li>Once the suit has been trumped, players who follow suit do not have to play higher.</li><li>The app does not allow illegal cards – the playable ones are highlighted.</li></ul>
+<h3>Scoring</h3><ul><li>The team that called trump must take more than half of all points (cards + declarations + bela). Then each team scores its own points.</li><li>If not – <b>failed</b>: the opponents get all the points and a dash is written for the callers.</li><li>Capot (all tricks): +90 (can be switched off in Settings).</li><li>The first team to reach 1001 (or 501/701) wins. If both pass the limit, the higher score wins; if equal – a draw.</li></ul>
+<h3>How to play well</h3>
+<p>Bela is not about calling as often as possible but about judging your hand and counting cards.</p>
+<ul><li><b>Calling:</b> only call when you have about a 70 % chance of making it. Forced calls bring few points and a big risk of failing.</li>
+<li>Don’t call on an ace. A bad call: ace, ten and queen of one suit without other aces or high cards – unless your partner has the jack and a side ace you will probably fail. The same goes for 7, 8, 9 with no support.</li>
+<li>Side aces matter a lot, even with 4 small trumps. Jack with 2 small trumps and 2 side aces is almost certain. Many small trumps without support are a big risk.</li>
+<li><b>Count the trumps</b> – then you know when the other suits become decisive.</li>
+<li><b>Discard carefully:</b> when your partner draws trumps, after following discard suits in which you have no ace and keep the suit with the ace. Your partner then knows which suit to lead for you. With no aces at all, discard one card from each suit straight away (weakest first) so your partner sees quickly that you have nothing.</li>
+<li>When you called and made it, try to win the rest: after taking your tricks, lead your partner the suit he kept.</li>
+<li>If you win a trick your partner started, <b>return that suit to him</b> – it is either his longest or he wants to save a high trump.</li>
+<li>Your partner called and you lead: lead a lone trump 9 only if your partner showed the jack with a declaration; a lone 7 can be led. When your partner was forced to call, lead him a trump.</li></ul>
+<p style="font-size:13px;color:#666">The computer players follow these rules and read your discards when they are your partner.</p>
+<h3>Online play</h3><ul><li>One player creates a room: <b>public</b> (listed in the lobby) or <b>private</b> (joined with a 5-character code). The computer plays the empty seats.</li><li>The host’s phone runs the game – keep the app open while playing.</li><li>If someone disconnects, after a few seconds the computer plays for them until they return.</li></ul>`,
+
+de:`<h2>Regeln – Bela zu viert</h2>
+<p><b>WIR</b> (Du + Partner oben) spielen gegen <b>SIE</b> (Links + Rechts). Gespielt wird mit 32 Karten, alles gegen den Uhrzeigersinn.</p>
+<h3>Geben und Trumpf</h3><ul><li>Jeder bekommt 6 Karten + 2 Karten Talon (der Talon wird erst aufgedeckt, wenn Trumpf angesagt ist).</li><li>Zuerst spricht der Spieler rechts vom Geber: er sagt Trumpf an oder „weiter“. Der Geber muss ansagen (<b>Muss</b>).</li></ul>
+<h3>Kartenwerte</h3><table class="vals"><tr><th>Trumpf</th><th></th><th>Kein Trumpf</th><th></th></tr><tr><td>Bube (J)</td><td>20</td><td>Ass</td><td>11</td></tr><tr><td>Neun</td><td>14</td><td>Zehn</td><td>10</td></tr><tr><td>Ass</td><td>11</td><td>König</td><td>4</td></tr><tr><td>Zehn</td><td>10</td><td>Dame</td><td>3</td></tr><tr><td>König</td><td>4</td><td>Bube</td><td>2</td></tr><tr><td>Dame</td><td>3</td><td>9, 8, 7</td><td>0</td></tr><tr><td>8, 7</td><td>0</td><td></td><td></td></tr></table><p>Der letzte Stich zählt 10 Punkte extra – insgesamt 162.</p>
+<h3>Meldungen</h3><ul><li>Vier Buben 200, vier Neuner 150, vier Asse / Zehner / Könige / Damen 100 (8 und 7 zählen nicht).</li><li>Folge in einer Farbe (A K Q J 10 9 8 7): 3 Karten 20, 4 Karten 50, 5–7 Karten 100.</li><li>Ein Vierling schlägt eine Folge von 5. Bei gleich langen Folgen gewinnt die mit der höheren Karte; bei völlig gleichen der Spieler, der rechts am nächsten zum Geber sitzt.</li><li>Nur das Paar mit der stärksten Meldung punktet – dann aber mit allen seinen Meldungen (beider Partner).</li><li>Meldungen musst du selbst finden: nach der Trumpfansage beantwortest du <b>Hast du Meldungen?</b> mit <b>Nein</b> oder <b>Ja</b>, markierst die Karten und tippst <b>20 melden</b>, <b>50 melden</b>… Du darfst auch schweigen – manchmal lohnt es sich.</li><li>Für jeden Zug hast du 20 Sekunden (in den Einstellungen änderbar). Danach spielt der Computer einen schwächeren Zug für dich.</li><li><b>Belot</b> – 8 Karten einer Farbe in Folge: die ganze Partie ist sofort gewonnen.</li><li><b>Bela</b> – König und Dame im Trumpf: +20, angesagt beim Ausspielen der ersten der beiden (die App macht das selbst).</li></ul>
+<h3>Ausspielen</h3><ul><li>Farbe muss bedient und eine höhere Karte gespielt werden, wenn man sie hat.</li><li>Ohne die Farbe muss Trumpf gespielt werden (höher als ein schon gespielter Trumpf, wenn möglich). Ohne Trumpf – beliebige Karte.</li><li>Ist die Farbe gestochen, müssen die Bedienenden nicht mehr überstechen.</li><li>Die App erlaubt keine falschen Karten – erlaubte Karten sind hervorgehoben.</li></ul>
+<h3>Wertung</h3><ul><li>Das ansagende Paar muss mehr als die Hälfte aller Punkte holen (Karten + Meldungen + Bela). Dann schreibt jedes Paar seine Punkte.</li><li>Sonst – <b>durchgefallen</b>: alle Punkte bekommt der Gegner, den Ansagern wird ein Strich notiert.</li><li>Kapot (alle Stiche): +90 (in den Einstellungen abschaltbar).</li><li>Es gewinnt das Paar, das zuerst 1001 (oder 501/701) erreicht. Überschreiten beide die Grenze, gewinnt die höhere Punktzahl; bei Gleichstand – unentschieden.</li></ul>
+<h3>Wie man gut spielt</h3>
+<p>Bei Bela geht es nicht darum, möglichst oft anzusagen, sondern um richtige Einschätzung und Kombinatorik.</p>
+<ul><li><b>Ansage:</b> Sag erst an, wenn du etwa 70 % Chance hast, es zu schaffen. Erzwungene Ansagen bringen wenig Punkte und ein großes Risiko.</li>
+<li>Auf ein Ass sagt man nicht an. Schlechte Ansage: Ass, Zehn und Dame einer Farbe ohne weitere Asse oder hohe Karten – hat der Partner nicht den Buben und ein fremdes Ass, fällst du wahrscheinlich durch. Das Gleiche gilt für 7, 8, 9 ohne Begleitung.</li>
+<li>Fremde Asse sind sehr wichtig, selbst mit 4 kleinen Trümpfen. Bube mit 2 kleinen Trümpfen und 2 fremden Assen ist fast sicher. Viele kleine Trümpfe ohne Begleitung sind ein großes Risiko.</li>
+<li><b>Zähle die Trümpfe</b> – dann weißt du, wann die anderen Farben entscheidend werden.</li>
+<li><b>Richtig abwerfen:</b> Zieht dein Partner Trümpfe, wirf danach Farben ohne Ass ab und behalte die Farbe mit dem Ass. So weiß der Partner, welche Farbe er dir spielen soll. Ohne Ass wirf sofort aus jeder Farbe eine Karte ab (die schwächste zuerst), damit der Partner schnell sieht, dass du nichts hast.</li>
+<li>Hast du angesagt und es geschafft, versuche den Rest zu holen: nach deinen Stichen spiele dem Partner die Farbe, die er behalten hat.</li>
+<li>Gewinnst du einen Stich, den dein Partner begonnen hat, <b>spiel ihm diese Farbe zurück</b> – sie ist seine längste oder er will einen hohen Trumpf retten.</li>
+<li>Dein Partner hat angesagt und du spielst aus: eine einzelne Trumpf-9 nur, wenn der Partner den Buben gemeldet hat; eine einzelne 7 darfst du ausspielen. Musste der Partner ansagen, spiel ihm Trumpf.</li></ul>
+<p style="font-size:13px;color:#666">Die Computerspieler halten sich an diese Regeln und lesen deine Abwürfe, wenn sie dein Partner sind.</p>
+<h3>Online-Spiel</h3><ul><li>Ein Spieler erstellt einen Raum: <b>öffentlich</b> (in der Lobby sichtbar) oder <b>privat</b> (Beitritt mit 5-stelligem Code). Freie Plätze spielt der Computer.</li><li>Das Handy des Gastgebers leitet das Spiel – lass die App beim Spielen offen.</li><li>Verliert jemand die Verbindung, spielt nach wenigen Sekunden der Computer für ihn, bis er zurück ist.</li></ul>`,
+
+fr:`<h2>Règles – Belote à quatre</h2>
+<p><b>NOUS</b> (Toi + Partenaire en haut) jouons contre <b>EUX</b> (Gauche + Droite). On joue avec 32 cartes, toujours dans le sens inverse des aiguilles d’une montre.</p>
+<h3>Donne et atout</h3><ul><li>Chacun reçoit 6 cartes + 2 cartes de talon (le talon n’est retourné qu’une fois l’atout choisi).</li><li>Le joueur à droite du donneur parle en premier : il choisit l’atout ou dit « passe ». Le donneur doit prendre (<b>obligé</b>).</li></ul>
+<h3>Valeur des cartes</h3><table class="vals"><tr><th>Atout</th><th></th><th>Hors atout</th><th></th></tr><tr><td>Valet (J)</td><td>20</td><td>As</td><td>11</td></tr><tr><td>Neuf</td><td>14</td><td>Dix</td><td>10</td></tr><tr><td>As</td><td>11</td><td>Roi</td><td>4</td></tr><tr><td>Dix</td><td>10</td><td>Dame</td><td>3</td></tr><tr><td>Roi</td><td>4</td><td>Valet</td><td>2</td></tr><tr><td>Dame</td><td>3</td><td>9, 8, 7</td><td>0</td></tr><tr><td>8, 7</td><td>0</td><td></td><td></td></tr></table><p>Le dernier pli vaut 10 points de plus – 162 au total.</p>
+<h3>Annonces</h3><ul><li>Carré de valets 200, de neuf 150, d’as / dix / rois / dames 100 (les 8 et 7 ne comptent pas).</li><li>Suite dans une couleur (A K Q J 10 9 8 7) : 3 cartes 20, 4 cartes 50, 5 à 7 cartes 100.</li><li>Un carré bat une suite de 5. Entre suites de même longueur, la plus haute gagne ; à égalité parfaite, le joueur le plus proche à droite du donneur l’emporte.</li><li>Seule l’équipe ayant la meilleure annonce marque – mais alors toutes ses annonces (des deux partenaires).</li><li>Tu dois trouver tes annonces toi-même : après le choix de l’atout, réponds à <b>As-tu des annonces ?</b> par <b>Non</b> ou <b>Oui</b>, touche les cartes annoncées puis <b>Annoncer 20</b>, <b>Annoncer 50</b>… Tu peux aussi te taire – parfois c’est payant.</li><li>Chaque coup dispose de 20 secondes (modifiable dans les réglages). Ensuite, l’ordinateur joue un coup plus faible à ta place.</li><li><b>Belot</b> – 8 cartes qui se suivent dans une couleur : toute la partie est gagnée immédiatement.</li><li><b>Belote</b> – roi et dame d’atout : +20, annoncée en jouant la première des deux (l’appli le fait toute seule).</li></ul>
+<h3>Jeu des cartes</h3><ul><li>Il faut fournir la couleur et monter si on le peut.</li><li>Sans la couleur, il faut couper à l’atout (plus fort que l’atout déjà joué si possible). Sans atout – n’importe quelle carte.</li><li>Une fois la couleur coupée, ceux qui fournissent n’ont plus à monter.</li><li>L’appli n’autorise pas les cartes interdites – les cartes jouables sont mises en évidence.</li></ul>
+<h3>Décompte</h3><ul><li>L’équipe qui a pris doit faire plus de la moitié des points (cartes + annonces + belote). Chaque équipe marque alors ses points.</li><li>Sinon – <b>dedans</b> : l’adversaire prend tous les points et le preneur reçoit un tiret.</li><li>Capot (tous les plis) : +90 (désactivable dans les réglages).</li><li>La première équipe à 1001 (ou 501/701) gagne. Si les deux dépassent la limite, le plus haut score gagne ; à égalité – match nul.</li></ul>
+<h3>Bien jouer</h3>
+<p>La belote ne consiste pas à prendre le plus souvent possible, mais à bien évaluer sa main et à compter.</p>
+<ul><li><b>Prendre :</b> ne prends que si tu as environ 70 % de chances de réussir. Les prises forcées rapportent peu et risquent beaucoup.</li>
+<li>On ne prend pas sur un as. Mauvaise prise : as, dix et dame d’une couleur sans autres as ni grosses cartes – si ton partenaire n’a pas le valet et un as, tu seras probablement dedans. De même pour 7, 8, 9 sans soutien.</li>
+<li>Les as à côté sont très importants, même avec 4 petits atouts. Valet avec 2 petits atouts et 2 as à côté, c’est presque sûr. Beaucoup de petits atouts sans soutien, c’est risqué.</li>
+<li><b>Compte les atouts</b> – tu sauras quand les autres couleurs deviennent décisives.</li>
+<li><b>Défausse bien :</b> quand ton partenaire tire les atouts, défausse ensuite les couleurs sans as et garde celle avec l’as. Ton partenaire sait ainsi quelle couleur te jouer. Sans aucun as, défausse tout de suite une carte de chaque couleur (la plus faible d’abord) pour qu’il voie vite que tu n’as rien.</li>
+<li>Si tu as pris et réussi, cherche le reste : après tes plis, joue à ton partenaire la couleur qu’il a gardée.</li>
+<li>Si tu gagnes un pli entamé par ton partenaire, <b>rejoue-lui cette couleur</b> – c’est sa plus longue ou il veut sauver un gros atout.</li>
+<li>Ton partenaire a pris et tu entames : un 9 d’atout seul seulement s’il a montré le valet par une annonce ; un 7 seul peut être joué. S’il a été obligé de prendre, joue-lui atout.</li></ul>
+<p style="font-size:13px;color:#666">Les joueurs ordinateur suivent ces règles et lisent tes défausses quand ils sont ton partenaire.</p>
+<h3>Jeu en ligne</h3><ul><li>Un joueur crée une salle : <b>publique</b> (visible dans le lobby) ou <b>privée</b> (on entre avec un code de 5 caractères). L’ordinateur joue les places vides.</li><li>Le téléphone de l’hôte gère la partie – il doit garder l’appli ouverte.</li><li>Si quelqu’un se déconnecte, l’ordinateur joue pour lui après quelques secondes jusqu’à son retour.</li></ul>`,
+
+it:`<h2>Regole – Bela in quattro</h2>
+<p><b>NOI</b> (Tu + il Compagno in alto) giochiamo contro <b>LORO</b> (Sinistra + Destra). Si gioca con 32 carte, sempre in senso antiorario.</p>
+<h3>Distribuzione e briscola</h3><ul><li>Ognuno riceve 6 carte + 2 carte di tallone (il tallone si scopre solo dopo la scelta della briscola).</li><li>Parla per primo il giocatore alla destra del mazziere: sceglie la briscola o dice «passo». Il mazziere deve scegliere (<b>obbligo</b>).</li></ul>
+<h3>Valore delle carte</h3><table class="vals"><tr><th>Briscola</th><th></th><th>Non briscola</th><th></th></tr><tr><td>Fante (J)</td><td>20</td><td>Asso</td><td>11</td></tr><tr><td>Nove</td><td>14</td><td>Dieci</td><td>10</td></tr><tr><td>Asso</td><td>11</td><td>Re</td><td>4</td></tr><tr><td>Dieci</td><td>10</td><td>Donna</td><td>3</td></tr><tr><td>Re</td><td>4</td><td>Fante</td><td>2</td></tr><tr><td>Donna</td><td>3</td><td>9, 8, 7</td><td>0</td></tr><tr><td>8, 7</td><td>0</td><td></td><td></td></tr></table><p>L’ultima presa vale altri 10 punti – 162 in totale.</p>
+<h3>Dichiarazioni</h3><ul><li>Quattro fanti 200, quattro nove 150, quattro assi / dieci / re / donne 100 (8 e 7 non valgono).</li><li>Scala nello stesso seme (A K Q J 10 9 8 7): 3 carte 20, 4 carte 50, 5–7 carte 100.</li><li>Il poker batte la scala di 5. Tra scale della stessa lunghezza vince quella più alta; se sono uguali, vince il giocatore più vicino alla destra del mazziere.</li><li>Segna solo la coppia con la dichiarazione più forte – ma tutte le sue dichiarazioni (di entrambi).</li><li>Le dichiarazioni le trovi tu: dopo la briscola rispondi a <b>Hai dichiarazioni?</b> con <b>No</b> o <b>Sì</b>, poi tocca le carte e premi <b>Dichiara 20</b>, <b>Dichiara 50</b>… Puoi anche tacere – a volte conviene.</li><li>Ogni mossa ha 20 secondi (modificabile nelle impostazioni). Allo scadere il computer gioca una mossa più debole per te.</li><li><b>Belot</b> – 8 carte in scala dello stesso seme: si vince subito tutta la partita.</li><li><b>Bela</b> – re e donna di briscola: +20, annunciata giocando la prima delle due (lo fa l’app).</li></ul>
+<h3>Gioco delle carte</h3><ul><li>Bisogna rispondere al seme e giocare una carta più alta se la si ha.</li><li>Senza il seme si deve giocare briscola (più alta di quella già giocata, se possibile). Senza briscola – qualsiasi carta.</li><li>Quando il seme è stato tagliato, chi risponde non deve più superare.</li><li>L’app non permette giocate irregolari – le carte giocabili sono evidenziate.</li></ul>
+<h3>Punteggio</h3><ul><li>La coppia che ha chiamato deve fare più della metà dei punti (carte + dichiarazioni + bela). Allora ogni coppia segna i propri.</li><li>Altrimenti – <b>caduta</b>: tutti i punti vanno agli avversari e a chi ha chiamato si segna un trattino.</li><li>Cappotto (tutte le prese): +90 (disattivabile nelle impostazioni).</li><li>Vince la prima coppia che arriva a 1001 (o 501/701). Se entrambe superano il limite vince il punteggio più alto; in parità – pareggio.</li></ul>
+<h3>Come giocare bene</h3>
+<p>La Bela non premia chi chiama di più, ma chi valuta bene la mano e conta le carte.</p>
+<ul><li><b>Chiamare:</b> chiama solo con circa il 70 % di probabilità di farcela. Le chiamate forzate danno pochi punti e un grande rischio.</li>
+<li>Non si chiama su un asso. Chiamata sbagliata: asso, dieci e donna di un seme senza altri assi né carte alte – se il compagno non ha il fante e un asso, cadrai probabilmente. Lo stesso per 7, 8, 9 senza appoggio.</li>
+<li>Gli assi laterali sono importantissimi, anche con 4 briscole piccole. Fante con 2 briscole piccole e 2 assi laterali è quasi sicuro. Tante briscole piccole senza appoggio sono un grande rischio.</li>
+<li><b>Conta le briscole</b> – così sai quando gli altri semi diventano decisivi.</li>
+<li><b>Scarta bene:</b> quando il compagno tira le briscole, scarta i semi senza asso e tieni quello con l’asso. Così il compagno sa quale seme giocarti. Senza assi, scarta subito una carta per seme (dalla più debole) perché veda presto che non hai nulla.</li>
+<li>Se hai chiamato e sei passato, prova a prendere il resto: dopo le tue prese gioca al compagno il seme che ha tenuto.</li>
+<li>Se vinci una presa iniziata dal compagno, <b>ritornagli quel seme</b> – è il suo più lungo o vuole salvare una briscola alta.</li>
+<li>Il compagno ha chiamato e tocca a te: un 9 di briscola da solo solo se il compagno ha mostrato il fante con una dichiarazione; un 7 da solo si può giocare. Se il compagno ha chiamato per obbligo, giocagli briscola.</li></ul>
+<p style="font-size:13px;color:#666">I giocatori computer seguono queste regole e leggono i tuoi scarti quando sono tuoi compagni.</p>
+<h3>Gioco online</h3><ul><li>Un giocatore crea una stanza: <b>pubblica</b> (visibile nella lobby) o <b>privata</b> (si entra con un codice di 5 caratteri). I posti vuoti li gioca il computer.</li><li>Il telefono dell’host gestisce la partita – tieni l’app aperta mentre si gioca.</li><li>Se qualcuno si disconnette, dopo pochi secondi il computer gioca per lui finché non torna.</li></ul>`,
+
+es:`<h2>Reglas – Bela para cuatro</h2>
+<p><b>NOS</b> (Tú + el Compañero arriba) jugamos contra <b>ELLOS</b> (Izquierda + Derecha). Se juega con 32 cartas, siempre en sentido contrario a las agujas del reloj.</p>
+<h3>Reparto y triunfo</h3><ul><li>Cada uno recibe 6 cartas + 2 cartas de talón (el talón se descubre solo cuando se ha elegido triunfo).</li><li>Habla primero el jugador a la derecha del repartidor: elige triunfo o dice «paso». El repartidor está obligado a elegir (<b>obligado</b>).</li></ul>
+<h3>Valor de las cartas</h3><table class="vals"><tr><th>Triunfo</th><th></th><th>No triunfo</th><th></th></tr><tr><td>Jota (J)</td><td>20</td><td>As</td><td>11</td></tr><tr><td>Nueve</td><td>14</td><td>Diez</td><td>10</td></tr><tr><td>As</td><td>11</td><td>Rey</td><td>4</td></tr><tr><td>Diez</td><td>10</td><td>Dama</td><td>3</td></tr><tr><td>Rey</td><td>4</td><td>Jota</td><td>2</td></tr><tr><td>Dama</td><td>3</td><td>9, 8, 7</td><td>0</td></tr><tr><td>8, 7</td><td>0</td><td></td><td></td></tr></table><p>La última baza vale 10 puntos más – 162 en total.</p>
+<h3>Cantos</h3><ul><li>Cuatro jotas 200, cuatro nueves 150, cuatro ases / dieces / reyes / damas 100 (los 8 y 7 no valen).</li><li>Escalera del mismo palo (A K Q J 10 9 8 7): 3 cartas 20, 4 cartas 50, 5–7 cartas 100.</li><li>Cuatro iguales ganan a una escalera de 5. Entre escaleras de igual longitud gana la más alta; si son idénticas, gana el jugador más cercano a la derecha del repartidor.</li><li>Solo puntúa la pareja con el canto más fuerte – pero con todos sus cantos (de ambos).</li><li>Los cantos los encuentras tú: tras elegir triunfo responde a <b>¿Tienes cantos?</b> con <b>No</b> o <b>Sí</b>, toca las cartas y pulsa <b>Cantar 20</b>, <b>Cantar 50</b>… También puedes callar – a veces compensa.</li><li>Cada jugada tiene 20 segundos (se puede cambiar en Ajustes). Al acabarse, el ordenador hace una jugada más débil por ti.</li><li><b>Belot</b> – 8 cartas seguidas del mismo palo: se gana toda la partida al instante.</li><li><b>Bela</b> – rey y dama de triunfo: +20, se anuncia al jugar la primera de las dos (la app lo hace sola).</li></ul>
+<h3>Jugar las cartas</h3><ul><li>Hay que seguir el palo y jugar una carta más alta si la tienes.</li><li>Sin el palo hay que jugar triunfo (más alto que el ya jugado, si puedes). Sin triunfo – cualquier carta.</li><li>Cuando el palo ya está fallado, quien sigue el palo no tiene que montar.</li><li>La app no permite jugadas ilegales – las cartas jugables están resaltadas.</li></ul>
+<h3>Puntuación</h3><ul><li>La pareja que eligió triunfo debe hacer más de la mitad de los puntos (cartas + cantos + bela). Entonces cada pareja anota los suyos.</li><li>Si no – <b>fallo</b>: todos los puntos son para el rival y a quien eligió se le anota una raya.</li><li>Capote (todas las bazas): +90 (se puede desactivar en Ajustes).</li><li>Gana la primera pareja que llegue a 1001 (o 501/701). Si las dos pasan el límite gana la puntuación más alta; si empatan – empate.</li></ul>
+<h3>Cómo jugar bien</h3>
+<p>En la Bela no gana quien más elige triunfo, sino quien valora bien su mano y cuenta las cartas.</p>
+<ul><li><b>Elegir triunfo:</b> hazlo solo con un 70 % aproximado de posibilidades. Las elecciones forzadas dan pocos puntos y mucho riesgo.</li>
+<li>No se elige triunfo con un as. Mala elección: as, diez y dama de un palo sin otros ases ni cartas altas – si tu compañero no tiene la jota y un as, probablemente fallarás. Igual con 7, 8, 9 sin apoyo.</li>
+<li>Los ases de otros palos son muy importantes, incluso con 4 triunfos pequeños. Jota con 2 triunfos pequeños y 2 ases es casi seguro. Muchos triunfos pequeños sin apoyo son un gran riesgo.</li>
+<li><b>Cuenta los triunfos</b> – así sabrás cuándo los otros palos son decisivos.</li>
+<li><b>Descártate bien:</b> cuando tu compañero arrastra triunfos, descarta los palos sin as y guarda el del as. Así sabe qué palo jugarte. Sin ningún as, descarta enseguida una carta de cada palo (la más débil primero) para que vea pronto que no tienes nada.</li>
+<li>Si elegiste y cumpliste, intenta llevarte el resto: tras tus bazas, juega a tu compañero el palo que guardó.</li>
+<li>Si ganas una baza que empezó tu compañero, <b>devuélvele ese palo</b> – es su palo más largo o quiere salvar un triunfo alto.</li>
+<li>Tu compañero eligió y sales tú: un 9 de triunfo solo únicamente si tu compañero mostró la jota con un canto; un 7 solo se puede jugar. Si tu compañero eligió obligado, juégale triunfo.</li></ul>
+<p style="font-size:13px;color:#666">Los jugadores ordenador siguen estas reglas y leen tus descartes cuando son tu compañero.</p>
+<h3>Juego en línea</h3><ul><li>Un jugador crea una sala: <b>pública</b> (aparece en el lobby) o <b>privada</b> (se entra con un código de 5 caracteres). El ordenador juega los sitios vacíos.</li><li>El móvil del anfitrión lleva la partida – mantén la app abierta mientras se juega.</li><li>Si alguien se desconecta, a los pocos segundos el ordenador juega por él hasta que vuelva.</li></ul>`,
+};

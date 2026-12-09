@@ -18,6 +18,10 @@ const FOUR_PTS={J:200,'9':150,A:100,'10':100,K:100,Q:100};
 const FOUR_STR={J:6,'9':5,A:4,'10':3,K:2,Q:1};
 const SEAT_NAMES=['Ti','Desni','Partner','Lijevi'];
 const TEAM_NAMES=['MI','ONI'];
+// prijevod i znak boje (i18n.js i sučelje ih definiraju; u testovima vrijedi hrvatski tekst)
+const _t=(s,v)=>typeof t==='function'?t(s,v):String(s).replace(/\{(\w+)\}/g,(m,k)=>v&&v[k]!==undefined?v[k]:m);
+const _sym=s=>typeof suitSym==='function'?suitSym(s):SUIT_SYM[s];
+
 const DECK=[];for(const s of SUITS)for(const r of RANKS)DECK.push(s+r);
 // Pravila koja se mogu birati (u igri protiv računala i u sobi)
 const DEFAULT_RULES={limit:1001,zvanja:true,bela:true,stiglja:true,overtrump:true,trumpPriority:false,level:'hard',turnTime:20};
@@ -65,13 +69,13 @@ function legalMoves(hand,trick,T,ot){
 }
 function illegalReason(hand,trick,T,card){
   const led=trick[0][0];
-  if(card[0]!==led&&hand.some(c=>c[0]===led))return 'Moraš poštivati boju ('+SUIT_SYM[led]+' '+SUIT_NAME[led]+').';
-  if(card[0]===led)return 'Moraš baciti jaču kartu (iber).';
+  if(card[0]!==led&&hand.some(c=>c[0]===led))return _t('Moraš poštivati boju ({s}).',{s:_sym(led)+' '+SUIT_NAME[led]});
+  if(card[0]===led)return _t('Moraš baciti jaču kartu (iber).');
   if(hand.some(c=>c[0]===T)){
-    if(card[0]===T)return 'Moraš baciti jači adut.';
-    return 'Nemaš boju – moraš baciti adut ('+SUIT_SYM[T]+').';
+    if(card[0]===T)return _t('Moraš baciti jači adut.');
+    return _t('Nemaš boju – moraš baciti adut ({s}).',{s:_sym(T)});
   }
-  return 'Ta karta nije dopuštena.';
+  return _t('Ta karta nije dopuštena.');
 }
 
 /* ---------- zvanja ---------- */
@@ -97,10 +101,10 @@ function findDeclarations(hand){
 function declKey(d){if(d.type==='belot')return[9999,0,0,0];if(d.type==='four')return[d.pts,1,FOUR_STR[d.rank],0];return[d.pts,0,d.len,d.top];}
 function cmpKey(a,b){for(let i=0;i<a.length;i++){if(a[i]!==b[i])return a[i]-b[i];}return 0;}
 function declText(d){
-  if(d.type==='four')return '4 '+RANK_GEN[d.rank]+' ('+d.pts+')';
-  if(d.type==='belot')return 'BELOT – 8 u nizu';
-  if(d.type==='hidden')return 'zvanje ('+d.pts+')';
-  return d.len+' u nizu '+SUIT_SYM[d.suit]+' do '+SEQ_ORDER[d.top]+' ('+d.pts+')';
+  if(d.type==='four')return _t('4 {r} ({p})',{r:RANK_GEN[d.rank],p:d.pts});
+  if(d.type==='belot')return _t('BELOT – 8 u nizu');
+  if(d.type==='hidden')return _t('zvanje ({p})',{p:d.pts});
+  return _t('{n} u nizu {s} do {r} ({p})',{n:d.len,s:_sym(d.suit),r:SEQ_ORDER[d.top],p:d.pts});
 }
 const NO_DECL=()=>({team:-1,pts:[0,0],per:[[],[],[],[]],bestP:-1});
 function resolveDecl(hands,dealer,T,trumpPriority){

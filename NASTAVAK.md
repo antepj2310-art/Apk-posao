@@ -57,3 +57,10 @@ U Claude Code sesiji spojenoj na GitHub repozitorij napiši:
 - Ažuriranje: versionCode = 10 + broj GitHub izgradnje, isti ključ potpisa → nova verzija se instalira preko stare.
   Svaka izgradnja se objavljuje kao Release; stalna poveznica: https://github.com/antepj2310-art/Apk-posao/releases/latest/download/Belot.apk
   Aplikacija na početnoj sama pokaže "⬇️ Nova verzija" kad postoji novija.
+
+### Dodano: jezici
+- js/i18n.js: hrvatski (izvorni tekst u kodu) + engleski, njemački, francuski, talijanski, španjolski.
+  t('hrvatski tekst {x}',{x}) vraća prijevod; pravila su cijeli tekst po jeziku (RULES).
+- Imena sjedala, računala (online: oznaka #bot0..3 u stanju), MI/ONI i boje prevode se po jeziku.
+- Kod prvog pokretanja bira se jezik (Hrvatski prvi); kasnije gumb "Jezik" na početnoj i u postavkama.
+- Mađarice su bile isprobane pa uklonjene (korisniku se nisu svidjele).
