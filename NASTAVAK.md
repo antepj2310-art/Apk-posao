@@ -1,41 +1,38 @@
-# Nastavak rada – online Belot (pauzirano 9. 12. 2026.)
+# Nastavak rada – online Belot (stanje 9. 12. 2026.)
 
-## Što radi sada
-- `web/index.html` – **gotova igra protiv računala** (sve u jednoj datoteci). Ovo se koristi u APK-u.
-- `android/` – Android Studio projekt koji pakira `web/` u APK.
+## Gotovo
+- `web/js/engine.js` – pravila i računalni igrači; `index.html` ga sada koristi (nema više dvije kopije pravila).
+  Stare spremljene igre (v3) se automatski prebace u novi oblik.
+- `web/js/net.js` – baza s dvije izvedbe istog sučelja:
+  - **FireDB**: Firebase Realtime Database + anonimna prijava (SDK se učitava s gstatic.com tek kad zatreba)
+  - **LocalDB** (`?local=1`): localStorage + BroadcastChannel, svaka kartica preglednika je jedan igrač
+- `web/js/online.js` – sobe (kod od 5 znakova), čekaonica (izbor mjesta, pravila domaćina), domaćin vodi igru:
+  - stanje: `rooms/{kod}/state`, karte: `rooms/{kod}/hands/{uid}`, puno stanje: `hostdata`, potezi: `actions`,
+    `meta` (domaćin, status, pravila, sjedala), `presence`
+  - računalo igra prazna mjesta i igrače odspojene dulje od 5 s; vrijeme za potez (15/30/60 s) po izboru
+  - zvanja se gledaju dok svi ne pritisnu „Igraj“ (najviše 15 s); sljedeće dijeljenje kad svi potvrde
+  - nastavak nakon ponovnog otvaranja (i za domaćina – iz `hostdata`); ulazak u igru u tijeku na mjesto računala
+  - nova partija / povratak u čekaonicu (domaćin), izlazak iz sobe (domaćin zatvara sobu)
+- `database.rules.json` – sigurnosna pravila (karte čita samo vlasnik, stanje piše samo domaćin, sjedalo zauzima samo onaj tko sjeda)
+- `web/sw.js` – ne dira zahtjeve prema Firebaseu
+- Android: dozvola INTERNET, igra se učitava preko WebViewAssetLoader (https://appassets.androidplatform.net)
+  – zbog promjene adrese stara spremljena igra protiv računala i postavke kreću ispočetka
+- Testirano (Playwright, `?local=1`, 3 kartice + računalo): čekaonica, cijela dijeljenja, odspajanje igrača,
+  ponovno učitavanje domaćina. **S pravim Firebaseom još nije testirano** – treba ga napraviti prema README.md.
 
-## Što je započeto
-- `web/js/engine.js` – nova verzija logike igre (još **nije spojena** na `index.html`). Dodano:
-  - pravila sobe: `zvanja`, `bela`, `stiglja`, `overtrump` (obavezno nadrezivanje), `trumpPriority`, `limit`, `level`, `turnTime`
-  - `publicOf(g)` – dio stanja koji smiju vidjeti svi igrači (bez tuđih karata)
-  - `toView(pub, mojeSjedalo, mojaRuka)` – okreće stol tako da je svaki igrač dolje, a „MI“ je uvijek njegov par
+## Što treba napraviti vlasnik
+- Firebase projekt i `web/firebase-config.js` – upute u README.md (sve se može s mobitela).
 
-## Dogovoreni plan za online igru
-1. **Server: Firebase Realtime Database** (besplatni Spark plan) + anonimna prijava.
-   Vlasnik projekta mora sam napraviti Firebase projekt i upisati podatke u `web/firebase-config.js`.
-2. **Domaćin vodi igru**: mobitel koji napravi sobu drži cijelo stanje, provjerava poteze i upravlja računalnim igračima na praznim mjestima.
-   Ostali šalju poteze u `rooms/{kod}/actions`, a domaćin objavljuje:
-   - `rooms/{kod}/state` – javno stanje (JSON tekst)
-   - `rooms/{kod}/hands/{uid}` – karte pojedinog igrača, čitljive samo njemu
-   - `rooms/{kod}/hostdata` – puno stanje, samo za domaćina (nastavak nakon ponovnog otvaranja)
-   - `rooms/{kod}/meta` – domaćin, status (lobby/playing), pravila, sjedala `{uid, name}`
-   - `rooms/{kod}/presence/{uid}` – tko je spojen
-3. **Sobe**: kod od 5 znakova. Postoje „Napravi sobu“ i „Uđi kodom“.
-   U čekaonici se bira sjedalo (partner), domaćin podešava pravila i pokreće igru. Prazna mjesta igra računalo.
-   Može se ući i u igru koja je u tijeku, na mjesto računala.
-4. **Vrijeme za potez** (po izboru). Za igrača koji se odspoji nakon nekoliko sekundi igra računalo.
-5. **Lokalni testni način** `?local=1`: LocalDB preko localStorage i BroadcastChannel, s istim sučeljem kao Firebase.
-   Tako se više kartica preglednika ponaša kao više igrača.
-6. **Sigurnosna pravila** (`database.rules.json`): karte čita samo vlasnik, stanje piše samo domaćin, a sjedalo može zauzeti samo onaj tko sjeda.
-7. **Google Play**:
+## Ideje / ostalo
+1. Ako domaćin zatvori aplikaciju, igra stoji dok se ne vrati (ostali vide „⚠ domaćin nije spojen“).
+   Moguće proširenje: preuzimanje uloge domaćina iz `hostdata`.
+2. **Google Play**:
    - targetSdk 36, AGP 8.13 / Gradle 8.13
-   - dozvola INTERNET
-   - WebViewAssetLoader (https://appassets.androidplatform.net)
    - rubovi ekrana (edge-to-edge insets), predictive back (OnBackInvokedCallback)
    - adaptivna ikona, potpisivanje izdanja (keystore.properties), AAB
-   - politika privatnosti, feature graphic 1024×500
+   - politika privatnosti (spominje anonimnu prijavu i Firebase), feature graphic 1024×500
    - zatvoreno testiranje s 12 testera kroz 14 dana (za nove osobne račune)
 
 ## Kako nastaviti
-Na računalu otvori ovu mapu u Claude Codeu i napiši:
+U Claude Code sesiji spojenoj na GitHub repozitorij napiši:
 „Pročitaj NASTAVAK.md i nastavi raditi online verziju Belota.“
