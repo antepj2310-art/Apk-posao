@@ -1,0 +1,4 @@
+Slike karata: SVG-cards 4.0.0 (https://github.com/htdebeer/SVG-cards),
+izvorni autor David Bellot (http://svg-cards.sourceforge.net/), licenca LGPL-2.1
+(vidi LICENSE-LGPL-2.1.txt). Izvorne SVG datoteke dostupne su na gornjoj adresi.
+Ovdje su 32 karte za belot pretvorene u WebP slike (bez izmjena crteža).

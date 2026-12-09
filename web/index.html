@@ -16,39 +16,53 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#06301f;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#app{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:900px;margin:0 auto;background:radial-gradient(ellipse at 50% 45%,#1a8d5c 0%,#0f6c46 50%,#0a4f33 100%);position:relative;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:900px;margin:0 auto;background:radial-gradient(ellipse at 50% 40%,#1d6b45 0%,#0f4a2f 60%,#08321f 100%);position:relative;overflow:hidden}
 
 /* gornja traka */
 #topbar{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;background:rgba(0,0,0,.28);flex:none}
 #btnMenu{background:rgba(255,255,255,.12);border:0;color:#fff;font-size:22px;width:42px;height:42px;border-radius:10px;flex:none}
-#scoreBox{flex:1;display:flex;flex-direction:column;align-items:center}
-#score{display:flex;align-items:baseline;gap:8px;font-weight:800;font-size:24px;line-height:1}
-#score .lbl{font-size:12px;opacity:.75;font-weight:600}
-#score .sep{opacity:.5}
-#sub{font-size:11px;opacity:.75;margin-top:3px;white-space:nowrap}
+#scoreBox{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+#sub{font-size:11px;opacity:.85;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#scoreTbl{flex:none;border-collapse:collapse;background:rgba(0,0,0,.35);border-radius:10px;font-size:11px;overflow:hidden}
+#scoreTbl th{font-size:11px;padding:2px 7px;background:rgba(255,255,255,.12);font-weight:700}
+#scoreTbl td{padding:1px 7px;text-align:right;font-variant-numeric:tabular-nums}
+#scoreTbl td:first-child{text-align:left;opacity:.8}
+#scoreTbl tr.tot td{font-weight:800;font-size:14px;border-top:1px solid rgba(255,255,255,.2);opacity:1}
 #trumpInfo{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border-radius:10px;padding:3px 8px;min-width:76px;height:42px;flex:none}
 #trumpInfo .tsym{font-size:26px;background:#fff;border-radius:7px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;line-height:1}
 #trumpInfo .tlbl{font-size:11px;line-height:1.2;opacity:.9}
 
 /* stol */
 #table{flex:1;position:relative;min-height:0}
+#table::before{content:"";position:absolute;left:3%;right:3%;top:2%;bottom:1%;border-radius:44px;border:13px solid transparent;
+  background:radial-gradient(ellipse at 50% 42%,#2fa56b 0%,#1a8150 50%,#11623b 100%) padding-box,
+  linear-gradient(135deg,#b07a42 0%,#7a4b22 30%,#a8703a 55%,#6a401b 80%,#9b6532 100%) border-box;
+  box-shadow:inset 0 0 30px rgba(0,0,0,.45),0 0 0 2px #4d2f12,0 12px 28px rgba(0,0,0,.55);pointer-events:none}
+#table::after{content:"";position:absolute;left:calc(3% + 13px);right:calc(3% + 13px);top:calc(2% + 13px);bottom:calc(1% + 13px);border-radius:32px;
+  border:1.5px solid rgba(255,230,160,.22);pointer-events:none}
 .seat{position:absolute;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:3;pointer-events:none}
-#seat2{top:6px;left:50%;transform:translateX(-50%)}
-#seat3{left:6px;top:30%;transform:translateY(-50%);align-items:flex-start}
-#seat1{right:6px;top:30%;transform:translateY(-50%);align-items:flex-end}
-#seat0{bottom:4px;left:50%;transform:translateX(-50%)}
-.tag{background:rgba(0,0,0,.38);padding:4px 11px;border-radius:14px;font-size:13px;font-weight:600;white-space:nowrap;transition:background .2s}
+#seat2{top:calc(2% + 18px);left:50%;transform:translateX(-50%)}
+#seat3{left:calc(3% + 6px);top:36%;transform:translateY(-50%);align-items:flex-start}
+#seat1{right:calc(3% + 6px);top:36%;transform:translateY(-50%);align-items:flex-end}
+#seat0{bottom:calc(1% + 18px);left:50%;transform:translateX(-50%)}
+.tag{display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.45);padding:3px 10px 3px 3px;border-radius:22px;font-size:13px;font-weight:600;white-space:nowrap;transition:background .2s,box-shadow .2s}
+.tag .av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;color:#fff;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.5);flex:none}
+.tag .nmx{display:flex;flex-direction:column;line-height:1.1}
+.tag .nmx small{font-size:10px;opacity:.75;font-weight:600}
 .tag.active{background:var(--gold);color:#222;box-shadow:0 0 14px var(--gold)}
 .tag .dl{display:inline-block;background:#fff;color:#0a4f33;border-radius:50%;width:17px;height:17px;font-size:11px;line-height:17px;text-align:center;margin-left:5px;font-weight:800}
-.tag .tm{font-size:10px;opacity:.7;margin-left:4px}
-.backs{display:flex;padding-left:9px}
-.backs i{width:18px;height:27px;border-radius:3px;background:repeating-linear-gradient(45deg,#c62832 0 4px,#9a1c25 4px 8px);border:1.5px solid #fff;margin-left:-9px;box-shadow:0 1px 2px rgba(0,0,0,.4)}
+.tag .tm{font-size:11px;opacity:.85}
+.tag.active .av{border-color:#222}
+.backs{display:flex;padding-left:11px}
+.backs i{width:22px;height:32px;border-radius:3px;background:repeating-linear-gradient(45deg,#c62832 0 4px,#9a1c25 4px 8px);border:1.5px solid #fff;margin-left:-14px;box-shadow:0 1px 2px rgba(0,0,0,.45)}
+.backs i:nth-child(odd){transform:rotate(-3deg)}.backs i:nth-child(even){transform:rotate(3deg)}
 .bubble{background:#fff;color:#1b1b1b;font-weight:700;font-size:14px;padding:5px 11px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.4);white-space:nowrap}
 .bubble.pop{animation:pop .3s ease-out}
 .bubble .s-H,.bubble .s-D{color:#d0141f}
 @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
 
 #trick{position:absolute;left:50%;top:47%;width:0;height:0;z-index:2}
+@media (orientation:landscape) and (max-height:560px){#seat2{flex-direction:row;align-items:center}#seat2 .backs i{width:16px;height:23px;margin-left:-11px}#trick{top:55%}#seat1,#seat3{top:45%}#seat0{left:calc(3% + 20px);transform:none}#trick .p0{--x:calc(var(--tcw)*-.55);--y:calc(var(--tch)*.12)}#trick .p2{--x:calc(var(--tcw)*.55);--y:calc(var(--tch)*-.12)}#trick .p1{--x:calc(var(--tcw)*1.6);--y:0px}#trick .p3{--x:calc(var(--tcw)*-1.6);--y:0px}}
 #trick .card{--cw:var(--tcw);--ch:var(--tch);position:absolute;left:0;top:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--r));transition:transform .35s ease-in,opacity .35s ease-in}
 #trick .p0{--x:0px;--y:calc(var(--tch)*.42);--r:-2deg;--fx:0px;--fy:300px}
 #trick .p1{--x:calc(var(--tcw)*.72);--y:0px;--r:4deg;--fx:260px;--fy:0px}
@@ -86,7 +100,7 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .dinfo{font-size:14px;margin:4px 0 10px}
 
 /* ruka */
-#handArea{flex:none;padding:8px 6px calc(env(safe-area-inset-bottom) + 12px);display:flex;justify-content:center;min-height:calc(var(--ch) + 30px)}
+#handArea{flex:none;padding:6px 6px calc(env(safe-area-inset-bottom) + 10px);display:flex;justify-content:center;min-height:calc(var(--ch) + 30px)}
 #hand{display:flex;align-items:flex-end;justify-content:center;padding-top:14px}
 #hand > .card + .card{margin-left:calc(var(--cw) * -0.38)}
 #hand .card{transition:transform .15s,filter .15s}
@@ -112,6 +126,8 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .card.back{background:repeating-linear-gradient(45deg,#c62832 0 6px,#9a1c25 6px 12px);border:3px solid #fff}
 .card.sm{--cw:34px;--ch:49px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .card.md{--cw:54px;--ch:78px}
+.card.img{background:#fff;border-radius:calc(var(--cw)*.075)}
+.card.img img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
 .card.trumpmark::after{content:"";position:absolute;right:4px;top:4px;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 
 /* modal */
@@ -175,10 +191,13 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
   <header id="topbar">
     <button id="btnMenu" aria-label="Izbornik">☰</button>
     <div id="scoreBox">
-      <div id="score"><span class="lbl">MI</span><span id="scoreMi">0</span><span class="sep">:</span><span id="scoreVi">0</span><span class="lbl">VI</span></div>
       <div id="sub"></div>
     </div>
     <div id="trumpInfo"></div>
+    <table id="scoreTbl"><tr><th></th><th>MI</th><th>VI</th></tr>
+      <tr><td>Dijeljenje</td><td id="dMi">0</td><td id="dVi">0</td></tr>
+      <tr><td>Zvanja</td><td id="zMi">0</td><td id="zVi">0</td></tr>
+      <tr class="tot"><td>Ukupno</td><td id="scoreMi">0</td><td id="scoreVi">0</td></tr></table>
   </header>
   <main id="table">
     <div class="seat" id="seat2"></div>
@@ -206,7 +225,7 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
    Smjer igre je suprotan kazaljci na satu: 0 -> 1 -> 2 -> 3 -> 0
    Par MI = 0 i 2, par VI = 1 i 3
    ===================================================================== */
-const DEFAULTS={limit:1001,level:'hard',speed:'normal',stiglja:true,overtrump:true,fourColor:false,trumpPriority:false,confirmTap:false};
+const DEFAULTS={limit:1001,level:'hard',speed:'normal',stiglja:true,overtrump:true,fourColor:false,trumpPriority:false,confirmTap:false,cardStyle:'classic'};
 const SPD={slow:{ai:1050,trick:1600,bid:1000},normal:{ai:650,trick:1050,bid:700},fast:{ai:300,trick:600,bid:350}};
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -232,6 +251,10 @@ function loadGame(){
 function save(){if(NET)return;try{localStorage.setItem('belot.game',JSON.stringify(G));}catch(e){}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function nm(p){return esc(G&&G.names&&G.names[p]?G.names[p]:SEAT_NAMES[p]);}
+function avatarColor(p,name){
+  if(!NET)return ['#2e7d32','#c62828','#1565c0','#6a1b9a'][p];
+  let h=0;for(const ch of String(name))h=(h*31+ch.charCodeAt(0))%360;return 'hsl('+h+',55%,42%)';
+}
 function zvao(p){return p===0?'Ti si zvao':nm(p)+' je zvao';}
 
 function layout(){
@@ -241,12 +264,13 @@ function layout(){
   const r=document.documentElement.style;
   r.setProperty('--cw',cw.toFixed(1)+'px');r.setProperty('--ch',(cw*1.45).toFixed(1)+'px');
   const tableH=H-(cw*1.45+30)-60;
-  let tcw=Math.min(cw*0.92,(tableH/2.1)/1.45);tcw=Math.max(tcw,36);
+  let tcw=Math.min(cw*0.92,(tableH/(W>H?2.9:2.1))/1.45);tcw=Math.max(tcw,36);
   r.setProperty('--tcw',tcw.toFixed(1)+'px');r.setProperty('--tch',(tcw*1.45).toFixed(1)+'px');
 }
 function cardHTML(c,cls){
   const s=c[0],r=rankOf(c),sym=SUIT_SYM[s],face=r==='J'||r==='Q'||r==='K'||r==='A';
   const tm=G&&G.trump===s&&G.phase!=='bid'&&!/\b(nt|sm)\b/.test(cls||'')?' trumpmark':'';
+  if(SETTINGS.cardStyle!=='simple')return '<div class="card img s-'+s+' '+(cls||'')+tm+'" data-c="'+c+'"><img src="cards/'+c+'.webp" alt="'+r+sym+'" draggable="false"></div>';
   return '<div class="card s-'+s+' '+(cls||'')+tm+'" data-c="'+c+'"><div class="ix"><b>'+r+'</b><i>'+sym+'</i></div><div class="mid">'+(face?'<span class="fl">'+r+'</span><span class="fs">'+sym+'</span>':sym)+'</div><div class="ix br"><b>'+r+'</b><i>'+sym+'</i></div></div>';
 }
 function sortHand(h,T){
@@ -263,8 +287,12 @@ function render(){
   if(!G)return;
   document.body.classList.toggle('four',!!SETTINGS.fourColor);
   $('#scoreMi').textContent=G.scores[0];$('#scoreVi').textContent=G.scores[1];
+  const live=G.phase==='play'||G.phase==='declare'||G.phase==='handEnd';
+  const zv=t=>(G.decl&&G.decl.pts?G.decl.pts[t]:0)+(G.belaPts?G.belaPts[t]:0);
+  $('#dMi').textContent=live?G.cardPts[0]:0;$('#dVi').textContent=live?G.cardPts[1]:0;
+  $('#zMi').textContent=live?zv(0):0;$('#zVi').textContent=live?zv(1):0;
   const inHand=['play','declare'].includes(G.phase)||(G.phase!=='bid'&&G.result&&!G.result.belot);
-  let sub=(G.phase==='bid'?'Zvanje aduta · ':inHand?'Ovo dijeljenje: MI '+G.cardPts[0]+' · VI '+G.cardPts[1]+' · ':'')+'do '+G.opts.limit;
+  let sub=(G.phase==='bid'?'Zvanje aduta · ':'')+'igra do '+G.opts.limit;
   if(NET)sub=NET.statusLine(sub);
   $('#sub').textContent=sub;
   const ti=$('#trumpInfo');
@@ -285,7 +313,9 @@ function renderSeat(p){
   let mark='';
   if(NET&&p!==0&&G.auto&&G.auto[p])mark='<span class="tm" title="igra računalo">🤖</span>';
   if(NET&&active&&G.deadline>0)mark+='<span class="tm">⏱'+secondsLeft()+'</span>';
-  let h='<div class="tag'+(active?' active':'')+'">'+nm(p)+'<span class="tm">'+TEAM_NAMES[teamOf(p)]+'</span>'+mark+(G.dealer===p?'<span class="dl" title="djelitelj">D</span>':'')+'</div>';
+  const raw=(G&&G.names&&G.names[p])||SEAT_NAMES[p];
+  const av='<span class="av" style="background:'+avatarColor(p,raw)+'">'+esc((raw.trim()[0]||'?').toUpperCase())+'</span>';
+  let h='<div class="tag'+(active?' active':'')+'">'+av+'<span class="nmx">'+nm(p)+'<small>'+TEAM_NAMES[teamOf(p)]+(p===2?' · partner':'')+'</small></span>'+mark+(G.dealer===p?'<span class="dl" title="djelitelj">D</span>':'')+'</div>';
   if(p!==0)h+='<div class="backs">'+'<i></i>'.repeat(n)+'</div>';
   if(bub)h=(p===0?'<div class="bubble'+(pop?' pop':'')+'">'+bub+'</div>':'')+h+(p!==0?'<div class="bubble'+(pop?' pop':'')+'">'+bub+'</div>':'');
   el.innerHTML=h;
@@ -471,7 +501,8 @@ function showSettings(){
     '<div class="set"><span>Jednako zvanje: prednost adutu<small>inače prednost ima onaj bliži djelitelju s desne</small></span>'+chk('trumpPriority')+'</div>';
   openModal('<h2>Postavke</h2>'+rules+
     '<div class="set"><span>Brzina igre'+(NET?'<small>vrijedi za računalne igrače kad si domaćin</small>':'')+'</span>'+sel('speed',[['slow','Sporo'],['normal','Normalno'],['fast','Brzo']])+'</div>'+
-    '<div class="set"><span>Karte u 4 boje<small>♦ plavo, ♣ zeleno</small></span>'+chk('fourColor')+'</div>'+
+    '<div class="set"><span>Izgled karata</span>'+sel('cardStyle',[['classic','Klasične slike'],['simple','Jednostavne']])+'</div>'+
+    '<div class="set"><span>Karte u 4 boje<small>♦ plavo, ♣ zeleno (samo jednostavne karte)</small></span>'+chk('fourColor')+'</div>'+
     '<div class="set"><span>Bacanje s dva dodira<small>prvi dodir označi, drugi baci kartu</small></span>'+chk('confirmTap')+'</div>'+
     '<div class="btns"><button class="btn" data-m="close">Gotovo</button></div>',
   ()=>closeModal(),true);
@@ -547,6 +578,8 @@ window.onAndroidBack=function(){
 
 /* ---------- pokretanje ---------- */
 layout();
+// slike karata unaprijed u memoriju (bez treptanja kod prvog prikaza)
+for(const c of DECK)new Image().src='cards/'+c+'.webp';
 if(!G){G=newMatch(soloOpts());dealHand(G);save();}
 else G.opts=soloOpts();
 tick();

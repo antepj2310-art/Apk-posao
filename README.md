@@ -11,6 +11,7 @@ Postoji i **online igra** u četvero s prijateljima – prazna mjesta igra raču
 | `web/index.html` | Izgled igre i igra protiv računala |
 | `web/js/engine.js` | Pravila igre i računalni igrači |
 | `web/js/net.js`, `web/js/online.js` | Online igra: veza s bazom, sobe, čekaonica, domaćin |
+| `web/cards/` | Slike karata (SVG-cards, David Bellot, licenca LGPL-2.1 – vidi `web/cards/IZVOR.txt`) |
 | `web/firebase-config.js` | Podaci tvog Firebase projekta (upisuješ ih sam) |
 | `database.rules.json` | Sigurnosna pravila baze (kopiraju se u Firebase konzolu) |
 | `web/manifest.webmanifest`, `web/sw.js`, `web/icon-*.png` | Za instalaciju kao web-aplikacija (PWA) |
