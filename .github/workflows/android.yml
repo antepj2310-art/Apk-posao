@@ -1,8 +1,12 @@
-# Izgradnja APK-a na GitHubu (besplatno) – rezultat se preuzima pod "Actions" > zadnji run > Artifacts
+# Izgradnja APK-a na GitHubu (besplatno).
+# APK se objavljuje i kao "Release", pa je uvijek dostupan na stalnoj poveznici:
+# https://github.com/antepj2310-art/Apk-posao/releases/latest/download/Belot.apk
 name: Android APK
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -16,7 +20,16 @@ jobs:
         with:
           gradle-version: '8.7'
       - run: gradle -p android assembleDebug
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk Belot.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Belot-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: Belot.apk
+      - name: Objavi kao Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$((10 + ${{ github.run_number }}))
+          gh release create "v1.$V" Belot.apk --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" --title "Belot 1.$V" --latest \
+            --notes "Instaliraj Belot.apk preko postojeće aplikacije (bez deinstalacije)."

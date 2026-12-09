@@ -13,11 +13,17 @@
             }
           }
         },
-        "state": { ".read": "auth != null" },
-        "hands": {
-          "$uid": { ".read": "auth != null && auth.uid === $uid" }
+        "state": {
+          ".read": "auth != null"
         },
-        "hostdata": { ".read": "auth != null && root.child('rooms/' + $code + '/meta/host').val() === auth.uid" },
+        "hands": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid"
+          }
+        },
+        "hostdata": {
+          ".read": "auth != null && root.child('rooms/' + $code + '/meta/host').val() === auth.uid"
+        },
         "actions": {
           ".read": "auth != null && root.child('rooms/' + $code + '/meta/host').val() === auth.uid",
           "$id": {
@@ -27,8 +33,17 @@
         },
         "presence": {
           ".read": "auth != null",
-          "$uid": { ".write": "auth != null && auth.uid === $uid" }
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid"
+          }
         }
+      }
+    },
+    "lobby": {
+      ".read": "auth != null",
+      "$code": {
+        ".write": "auth != null && root.child('rooms/' + $code + '/meta/host').val() === auth.uid",
+        ".validate": "!newData.exists() || (newData.hasChildren(['host', 'players', 'status']) && newData.child('host').isString() && newData.child('host').val().length <= 16)"
       }
     }
   }

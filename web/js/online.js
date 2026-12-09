@@ -59,16 +59,19 @@ const Online=(function(){
       (NetDB.isLocal()?'<p class="note">Lokalni test: svaka kartica preglednika je jedan igrač.</p>':'')+
       (msg?'<div class="verdict bad" style="font-size:14px">'+esc(msg)+'</div>':'')+
       '<label class="fld">Tvoje ime<input id="onName" maxlength="16" autocomplete="off" value="'+esc(getName())+'" placeholder="npr. Ante"></label>'+
-      '<div class="btns"><button class="btn gold" data-m="create">Napravi sobu</button></div>'+
-      '<div class="or">ili</div>'+
+      '<div class="btns"><button class="btn gold" data-m="list">🏛 Lobby – dostupne sobe</button>'+
+      '<div class="row2"><button class="btn" data-m="createPub">Napravi javnu sobu</button><button class="btn" data-m="createPriv">Napravi privatnu sobu</button></div></div>'+
+      '<p class="note" style="margin-top:6px">Javna soba se vidi u lobbyju i svatko može ući. U privatnu se ulazi samo kodom.</p>'+
+      '<div class="or">ili uđi u privatnu sobu kodom</div>'+
       '<label class="fld">Kod sobe<input id="onCode" class="codein" maxlength="5" autocomplete="off" autocapitalize="characters" placeholder="ABCDE"></label>'+
-      '<div class="btns"><button class="btn" data-m="join">Uđi u sobu</button><button class="btn ghost" style="color:#0a4f33" data-m="close">Odustani</button></div>',
+      '<div class="btns"><button class="btn" data-m="join">Uđi kodom</button><button class="btn ghost" style="color:#0a4f33" data-m="close">Odustani</button></div>',
     a=>{
       if(a==='close'){closeModal();return;}
       const name=$('#onName').value.trim().slice(0,16);
       if(!name){toast('Upiši svoje ime.');$('#onName').focus();return;}
       setName(name);
-      if(a==='create')createRoom(name);
+      if(a==='createPub'||a==='createPriv')createRoom(name,a==='createPub');
+      else if(a==='list')showRoomList();
       else if(a==='join'){
         const code=$('#onCode').value.trim().toUpperCase();
         if(!/^[A-Z0-9]{5}$/.test(code)){toast('Kod sobe ima 5 znakova.');return;}
@@ -78,7 +81,40 @@ const Online=(function(){
   }
   function busy(t){openModal('<h2>'+t+'</h2><p style="text-align:center">Pričekaj trenutak…</p>',null,false,'busy');}
 
-  async function createRoom(name){
+  /* ---------------- lobby: popis javnih soba ---------------- */
+  let listOff=null;
+  function stopList(){if(listOff){listOff();listOff=null;}}
+  async function showRoomList(){
+    busy('Učitavanje soba…');
+    try{await connect();}catch(e){showHome(errText(e));return;}
+    stopList();
+    const draw=list=>{
+      if(UI.modalKind!=='roomlist'&&UI.modalKind!=='busy'){stopList();return;}
+      const rooms=Object.entries(list||{}).map(([code,r])=>Object.assign({code},r))
+        .filter(r=>r&&r.host&&db.now()-(r.created||0)<ROOM_TTL)
+        .sort((a,b)=>(a.status==='lobby'?0:1)-(b.status==='lobby'?0:1)||(b.created||0)-(a.created||0));
+      let rows='';
+      for(const r of rooms){
+        const free=4-(r.players||0);
+        rows+='<div class="lroom"><div><b>'+esc(r.host)+'</b><small>'+(r.players||0)+'/4 igrača · '+(r.status==='lobby'?'čeka igrače':'igra u tijeku')+
+          ' · do '+(r.limit||1001)+(r.turnTime?' · '+r.turnTime+' s':'')+'</small></div>'+
+          (free>0?'<button class="btn" data-m="join:'+esc(r.code)+'">Uđi</button>':'<span class="full">puna</span>')+'</div>';
+      }
+      if(!rows)rows='<p class="note" style="text-align:center;padding:14px 0">Trenutno nema javnih soba.<br>Napravi svoju javnu sobu pa će je drugi vidjeti ovdje.</p>';
+      const sc=UI.modalKind==='roomlist'?($('#modal .modal')||{}).scrollTop:0;
+      openModal('<h2>🏛 Lobby</h2><p class="note">Javne sobe – popis se sam osvježava. U sobu u tijeku ulaziš na mjesto računala.</p>'+rows+
+        '<div class="btns"><button class="btn gold" data-m="createPub">Napravi javnu sobu</button><button class="btn ghost" style="color:#0a4f33" data-m="back">Natrag</button></div>',
+        a=>{
+          if(a.startsWith('join:')){stopList();joinRoom(a.slice(5),getName()||'Igrač');}
+          else if(a==='createPub'){stopList();createRoom(getName()||'Igrač',true);}
+          else{stopList();showHome();}
+        },true,'roomlist');
+      if(sc)$('#modal .modal').scrollTop=sc;
+    };
+    listOff=db.on('lobby',draw);
+  }
+
+  async function createRoom(name,isPublic){
     busy('Spajanje…');
     try{
       await connect();
@@ -90,7 +126,7 @@ const Online=(function(){
       if(!code)throw new Error('Pokušaj ponovno.');
       const rules={};const src=Object.assign({},DEFAULT_RULES,SETTINGS);
       for(const k of RULE_KEYS)rules[k]=src[k];
-      await db.set('rooms/'+code+'/meta',{host:db.uid,status:'lobby',created:db.now(),rules,seats:{s0:{uid:db.uid,name}}});
+      await db.set('rooms/'+code+'/meta',{host:db.uid,status:'lobby',created:db.now(),public:!!isPublic,rules,seats:{s0:{uid:db.uid,name}}});
       await db.update('rooms/'+code,{state:null,hands:null,hostdata:null,actions:null});
       await enterRoom(code);
     }catch(e){showHome(errText(e));}
@@ -150,7 +186,7 @@ const Online=(function(){
     try{
       await db.remove(r.P+'presence/'+r.uid);
       if(byUser&&r.meta){
-        if(r.meta.host===r.uid)await db.remove('rooms/'+r.code);
+        if(r.meta.host===r.uid){await db.remove('lobby/'+r.code).catch(()=>{});await db.remove('rooms/'+r.code);}
         else{const s=seatOfUid(r.meta,r.uid);if(s>=0)await db.remove(r.P+'meta/seats/s'+s);}
       }
     }catch(e){}
@@ -195,6 +231,7 @@ const Online=(function(){
       '<p class="note">Pošalji kod prijateljima. Dodirni prazno mjesto za promjenu mjesta – partner ti je mjesto gore. Prazna mjesta igra računalo.</p>'+
       '<div class="lgrid"><div class="t">'+box((my+2)%4)+'</div><div class="l">'+box((my+3)%4)+'</div><div class="r">'+box((my+1)%4)+'</div><div class="b">'+box(my)+'</div></div>'+
       '<h3>Pravila'+(host?'':' <small style="color:#666;font-weight:400">(bira domaćin)</small>')+'</h3>'+
+      '<div class="set"><span>Javna soba<small>vidi se u lobbyju; inače se ulazi samo kodom</small></span><input type="checkbox" data-pub'+(m.public?' checked':'')+(host?'':' disabled')+'></div>'+
       '<div class="set"><span>Igra se do</span>'+sel('limit',[[501,'501'],[701,'701'],[1001,'1001']])+'</div>'+
       '<div class="set"><span>Računalni igrači</span>'+sel('level',[['easy','Lagano'],['hard','Jako']])+'</div>'+
       '<div class="set"><span>Vrijeme za potez<small>kad istekne, računalo odigra slabiji potez</small></span>'+sel('turnTime',[[0,'Bez ograničenja'],[20,'20 s'],[30,'30 s'],[60,'60 s']])+'</div>'+
@@ -207,6 +244,8 @@ const Online=(function(){
     const scroll=UI.modalKind==='lobby'?($('#modal .modal')||{}).scrollTop:0;
     openModal(html,lobbyButton,false,'lobby');
     if(scroll)$('#modal .modal').scrollTop=scroll;
+    const pub=$('#modal [data-pub]');
+    if(host&&pub)pub.addEventListener('change',()=>db.update(R.P+'meta',{public:pub.checked}).catch(e=>toast(errText(e))));
     if(host)$$('#modal [data-r]').forEach(el=>el.addEventListener('change',()=>{
       const k=el.dataset.r;let v=el.type==='checkbox'?el.checked:el.value;
       if(k==='limit'||k==='turnTime')v=parseInt(v,10);
@@ -330,6 +369,23 @@ const Online=(function(){
   }
 
   /* ---------------- domaćin: vodi partiju ---------------- */
+  // zapis javne sobe u lobbyju (briše se sam kad domaćin izgubi vezu)
+  function lobbyEntry(){
+    const m=R&&R.meta;if(!m||!m.public)return null;
+    const seats=seatsOf(m),hs=seats.find(s=>s&&s.uid===m.host);
+    return{host:hs?String(hs.name).slice(0,16):'Domaćin',players:seats.filter(Boolean).length,status:m.status,
+      limit:(m.rules&&m.rules.limit)||1001,turnTime:(m.rules&&m.rules.turnTime)||0,created:m.created||db.now()};
+  }
+  function syncLobby(){
+    const H=R&&R.host;if(!H)return;
+    const e=lobbyEntry(),k=JSON.stringify(e);
+    if(k===H.lobbyKey)return;
+    H.lobbyKey=k;
+    if(e){
+      if(!H.lobbyOff){H.lobbyOff=db.presence('lobby/'+R.code,()=>lobbyEntry());R.offs.push(()=>{H.lobbyOff&&H.lobbyOff();});}
+      db.set('lobby/'+R.code,e).catch(()=>{});
+    }else db.remove('lobby/'+R.code).catch(()=>{});
+  }
   function hostOnMeta(old,m,wasHost){
     if(!R.host){
       R.host={g:null,timer:null,offSince:{},loading:false};
@@ -339,6 +395,7 @@ const Online=(function(){
       }));
     }
     const H=R.host;
+    syncLobby();
     if(m.status==='playing'&&!H.g&&!H.loading){
       // nastavak nakon ponovnog otvaranja aplikacije
       H.loading=true;

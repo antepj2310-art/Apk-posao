@@ -1,6 +1,7 @@
 package hr.belot.igra;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
@@ -41,6 +42,8 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(false);
         s.setTextZoom(100);                // sistemska veličina slova ne smije razbiti izgled
+        // Igra iz User-Agenta čita broj verzije aplikacije (za obavijest o novoj verziji)
+        s.setUserAgentString(s.getUserAgentString() + " BelotApp/" + BuildConfig.VERSION_CODE);
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -50,7 +53,10 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri u = request.getUrl();
-                return !"appassets.androidplatform.net".equals(u.getHost());
+                if ("appassets.androidplatform.net".equals(u.getHost())) return false;
+                // Vanjske poveznice (npr. preuzimanje nove verzije) otvaraju se u pregledniku
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
+                return true;
             }
         });
         setContentView(web);

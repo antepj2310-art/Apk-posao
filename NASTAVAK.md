@@ -50,3 +50,10 @@
 ## Kako nastaviti
 U Claude Code sesiji spojenoj na GitHub repozitorij napiši:
 „Pročitaj NASTAVAK.md i nastavi raditi online verziju Belota.“
+
+### Dodano: lobby, javne/privatne sobe, ažuriranje
+- Online: Lobby (popis javnih soba, `lobby/` čvor u bazi), "Napravi javnu sobu", "Napravi privatnu sobu" (ulaz samo kodom). Domaćin u čekaonici može sobu prebaciti javna/privatna.
+- Karte u ruci razmaknute da zauzmu cijelu širinu ekrana.
+- Ažuriranje: versionCode = 10 + broj GitHub izgradnje, isti ključ potpisa → nova verzija se instalira preko stare.
+  Svaka izgradnja se objavljuje kao Release; stalna poveznica: https://github.com/antepj2310-art/Apk-posao/releases/latest/download/Belot.apk
+  Aplikacija na početnoj sama pokaže "⬇️ Nova verzija" kad postoji novija.

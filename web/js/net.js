@@ -70,7 +70,7 @@ const NetDB=(function(){
       const seen=new Set();
       return this.on(p,v=>{if(!v)return;for(const k of Object.keys(v).sort())if(!seen.has(k)){seen.add(k);cb(k,v[k]);}});
     }
-    presence(p,v){this.gone.push(p);this._apply([[p,v]]);return()=>{this.gone=this.gone.filter(x=>x!==p);};}
+    presence(p,v){this.gone.push(p);const x=typeof v==='function'?v():v;if(x!=null)this._apply([[p,x]]);return()=>{this.gone=this.gone.filter(y=>y!==p);};}
   }
 
   /* ---------------- Firebase ---------------- */
@@ -109,7 +109,7 @@ const NetDB=(function(){
     // prisutnost: zapis koji server sam briše kad se veza prekine (i obnovi se nakon ponovnog spajanja)
     presence(p,v){
       const r=this.ref(p),c=this.ref('.info/connected');
-      const f=s=>{if(s.val()===true){r.onDisconnect().remove().then(()=>r.set(v));}};
+      const f=s=>{if(s.val()===true){r.onDisconnect().remove().then(()=>{const x=typeof v==='function'?v():v;if(x!=null)return r.set(x);});}};
       c.on('value',f);
       return()=>{c.off('value',f);r.onDisconnect().cancel();};
     }

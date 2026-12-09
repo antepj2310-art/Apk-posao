@@ -10,8 +10,9 @@ android {
         applicationId "hr.belot.igra"
         minSdk 24
         targetSdk 34
-        versionCode 3
-        versionName "1.2"
+        // Svaka izgradnja na GitHubu dobiva veći broj verzije -> Android je prihvaća kao ažuriranje
+        versionCode 10 + (System.getenv('GITHUB_RUN_NUMBER') ?: '0').toInteger()
+        versionName "1." + (10 + (System.getenv('GITHUB_RUN_NUMBER') ?: '0').toInteger())
     }
 
     // Igra (HTML) se uzima izravno iz mape ../../web – nema potrebe za kopiranjem
@@ -39,6 +40,10 @@ android {
         release {
             minifyEnabled false
         }
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     compileOptions {
