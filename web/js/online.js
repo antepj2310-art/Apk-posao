@@ -239,7 +239,7 @@ const Online=(function(){
   function rebuild(){
     if(!R||!R.meta||R.meta.status!=='playing'||!R.pubStr)return;
     const me=seatOfUid(R.meta,R.uid);if(me<0)return;
-    const pub=JSON.parse(R.pubStr);
+    let pub;try{pub=JSON.parse(R.pubStr);}catch(e){return;}
     let hand=[];
     try{const h=JSON.parse(R.handStr||'null');if(h&&h.mid===pub.mid&&h.handNo===pub.handNo)hand=h.hand||[];}catch(e){}
     const V=toView(pub,me,hand);
