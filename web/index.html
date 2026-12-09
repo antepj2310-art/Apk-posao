@@ -102,7 +102,10 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 /* ruka */
 #handArea{flex:none;padding:6px 6px calc(env(safe-area-inset-bottom) + 10px);display:flex;justify-content:center;min-height:calc(var(--ch) + 30px)}
 #hand{display:flex;align-items:flex-end;justify-content:center;padding-top:14px}
-#hand > .card + .card{margin-left:clamp(calc(var(--cw) * -0.55),calc((100vw - 16px - var(--n,8) * var(--cw)) / (var(--n,8) - 1)),calc(var(--cw) * 0.06))}
+#hand > * + *{margin-left:calc(var(--cw) * -0.4)}
+#hand > *{transition:margin-left .18s}
+#hand .card.focus{transform:translateY(-16px);box-shadow:0 0 0 3px var(--gold),0 6px 12px rgba(0,0,0,.55)}
+#hand.focusing .card.playable:not(.focus){transform:none;box-shadow:0 2px 6px rgba(0,0,0,.45);filter:brightness(.8)}
 #hand .card{transition:transform .15s,filter .15s}
 #hand .card.playable{transform:translateY(-12px);box-shadow:0 0 0 2px var(--gold),0 4px 10px rgba(0,0,0,.5)}
 #hand .card.sel{transform:translateY(-26px)}
@@ -361,19 +364,50 @@ function renderHand(){
   const cards=sortHand(G.hands[0],G.phase==='bid'?null:G.trump);
   const myTurn=G.phase==='play'&&G.turn===0&&G.trick.length<4;
   const legal=myTurn?myLegal():[];
-  if(!myTurn)UI.sel=null;
+  if(!myTurn){UI.sel=null;UI.focus=null;}
   const picking=declPicking();
   if(!picking){UI.declSel=[];UI.declStep='ask';}
   let html='';
   for(const c of cards){
     let cls=picking?(UI.declSel.includes(c)?'dsel':'pick'):'';
-    if(myTurn)cls=legal.includes(c)?'playable':'dim';
+    if(myTurn){cls=legal.includes(c)?'playable':'dim';if(UI.focus&&c[0]===UI.focus&&cls==='playable')cls+=' focus';}
     if(UI.sel===c)cls+=' sel';
     html+=cardHTML(c,cls);
   }
   if(G.phase==='bid')html+='<div class="talon"><div class="card back"></div><div class="card back"></div></div>';
-  h.style.setProperty('--n',Math.max(2,cards.length));
   h.innerHTML=html;
+  h.classList.toggle('focusing',!!UI.focus);
+  layoutHand();
+}
+/* Raspored ruke: karte uvijek stanu na ekran. Karte koje se mogu igrati (ili odabrana boja)
+   dobiju više mjesta, ostale se više preklapaju. */
+function layoutHand(){
+  const h=$('#hand'),items=[...h.children];if(!items.length)return;
+  const card=h.querySelector('.card');const cw=card?card.offsetWidth:70;
+  const W=Math.min($('#handArea').clientWidth-10,window.innerWidth-10);
+  const wOf=el=>el.classList.contains('talon')?1.3:1;               // širina elementa u kartama
+  const weight=el=>{
+    if(el.classList.contains('talon'))return 1.3;
+    if(UI.focus)return el.classList.contains('focus')?2.6:0.55;
+    if(el.classList.contains('dim'))return 0.55;
+    if(el.classList.contains('playable')&&h.querySelector('.card.dim'))return 2.2;
+    return 1;
+  };
+  // vidljivi dio svakog elementa (osim zadnjeg, koji se vidi cijeli)
+  const last=items[items.length-1];
+  let free=W-wOf(last)*cw;const rest=items.slice(0,-1);
+  const max=el=>wOf(el)*cw+4,min=el=>Math.min(wOf(el)*cw,cw*0.2);
+  let slices=new Map(),open=rest.slice();
+  for(let it=0;it<6&&open.length;it++){                             // raspodijeli prostor po težinama
+    const tw=open.reduce((a,el)=>a+weight(el),0);const k=free/tw;let changed=false;
+    for(const el of open.slice()){const v=k*weight(el);
+      if(v>max(el)){slices.set(el,max(el));free-=max(el);open.splice(open.indexOf(el),1);changed=true;}
+      else if(v<min(el)){slices.set(el,min(el));free-=min(el);open.splice(open.indexOf(el),1);changed=true;}}
+    if(!changed){for(const el of open)slices.set(el,k*weight(el));open=[];}
+  }
+  items.forEach((el,i)=>{el.style.marginLeft=i?(slices.get(items[i-1])-wOf(items[i-1])*cw)+'px':'0';});
+  // je li svaka karta dovoljno vidljiva (inače prvi dodir na boju samo istakne boju)
+  UI.handTight=rest.some(el=>!el.classList.contains('talon')&&slices.get(el)<cw*0.8);
 }
 function renderPanel(){
   const pn=$('#panel');
@@ -677,8 +711,10 @@ $('#hand').addEventListener('click',e=>{
   if(G.phase==='bid'){toast('Najprije se zove adut.');return;}
   if(G.phase!=='play'||G.turn!==0||G.trick.length>=4){if(G.phase==='play')toast('Nisi na redu.',1000);return;}
   if(!myLegal().includes(c)){toast(illegalReason(G.hands[0],G.trick,G.trump,c),2200);return;}
+  // Kad otvaram štih, a ruka je stisnuta: prvi dodir istakne tu boju, drugi odigra kartu
+  if(G.trick.length===0&&UI.handTight&&UI.focus!==c[0]&&new Set(G.hands[0].map(x=>x[0])).size>1){UI.focus=c[0];UI.sel=null;renderHand();return;}
   if(SETTINGS.confirmTap&&UI.sel!==c){UI.sel=c;renderHand();return;}
-  UI.sel=null;
+  UI.sel=null;UI.focus=null;
   if(NET)NET.send('play',{card:c});else doPlay(0,c);
 });
 $('#panel').addEventListener('click',e=>{
@@ -707,7 +743,7 @@ $('#modal').addEventListener('click',e=>{
   if(b){if(UI.modalHandler)UI.modalHandler(b.dataset.m,b);else closeModal();return;}
   if(e.target.id==='modal'&&UI.modalDismiss)closeModal();
 });
-window.addEventListener('resize',()=>{layout();});
+window.addEventListener('resize',()=>{layout();layoutHand();});
 // Android tipka "natrag" (poziva je omotač aplikacije)
 window.onAndroidBack=function(){
   if(modalOpen()&&UI.modalDismiss){closeModal();return true;}
