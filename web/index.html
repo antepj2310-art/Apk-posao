@@ -318,9 +318,9 @@ function cardHTML(c,cls){
   if(SETTINGS.cardStyle!=='simple')return '<div class="card img s-'+s+' '+(cls||'')+tm+'" data-c="'+c+'"><img src="cards/'+c+'.webp" alt="'+c+'" draggable="false"></div>';
   return '<div class="card s-'+s+' '+(cls||'')+tm+'" data-c="'+c+'"><div class="ix"><b>'+r+'</b><i>'+sym+'</i></div><div class="mid">'+(face?'<span class="fl">'+r+'</span><span class="fs">'+sym+'</span>':sym)+'</div><div class="ix br"><b>'+r+'</b><i>'+sym+'</i></div></div>';
 }
-const HAND_SUITS=['H','S','D','C'];   // izmjenično crvena i crna boja
+const HAND_SUITS=['S','D','C','H'];   // s lijeva na desno: pik, karo, tref, herc (izmjenično crna i crvena)
 function sortHand(h,T){
-  const order=T?[T].concat(HAND_SUITS.filter(s=>s!==T)):HAND_SUITS;
+  const order=HAND_SUITS;
   // unutar boje: 7 8 9 10 J Q K A
   return h.slice().sort((a,b)=>{const d=order.indexOf(a[0])-order.indexOf(b[0]);if(d)return d;return SEQ_ORDER.indexOf(rankOf(a))-SEQ_ORDER.indexOf(rankOf(b));});
 }
@@ -655,8 +655,8 @@ function showResult(force){
     html+='<div class="big-title" style="margin-top:12px">'+(w==='draw'?t('Neriješeno!'):w===0?t('🏆 POBIJEDILI SMO!'):t('Pobijedili su ONI'))+'</div>';
     if(w==='draw')html+='<p style="text-align:center">'+t('Oba para imaju jednako bodova – svaki par dobiva po pola boda.')+'</p>';
     if(NET){html+=NET.matchEndButtons();openModal(html,a=>{if(a==='sheet')showSheet(true);else NET.onButton(a);},false,'result');return;}
-    html+='<div class="btns"><button class="btn gold" data-m="new">'+t('Nova igra')+'</button><button class="btn ghost" style="color:#0a4f33" data-m="sheet">'+t('Bodovna lista')+'</button></div>';
-    openModal(html,a=>{if(a==='new'){startNewMatch();}else if(a==='sheet'){showSheet(true);}},false,'result');
+    html+='<div class="btns"><button class="btn gold" data-m="new">'+t('Nova partija')+'</button><button class="btn" data-m="sheet">📋 '+t('Bodovna lista')+'</button><button class="btn ghost" style="color:#0a4f33" data-m="home">🏠 '+t('Početna stranica')+'</button></div>';
+    openModal(html,a=>{if(a==='new'){startNewMatch();}else if(a==='sheet'){showSheet(true);}else if(a==='home'){startNewMatch();showHomeScreen();}},false,'result');
   }else{
     if(NET){html+=NET.handEndButtons();openModal(html,a=>{if(a==='sheet')showSheet(true);else NET.onButton(a);},false,'result');return;}
     html+='<div class="btns"><button class="btn gold" data-m="next">'+t('Sljedeće dijeljenje ▶')+'</button></div>';
