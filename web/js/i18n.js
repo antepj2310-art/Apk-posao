@@ -59,7 +59,8 @@ function displayName(raw,p){
   const N=NAMES[langCode()];
   if(raw===undefined||raw===null||raw==='')return N.seats[p]||'';
   const m=/^#bot(\d)$/.exec(raw);if(m)return N.bots[+m[1]];
-  for(const s of SEAT_NAMES_ALL){const i=s.indexOf(raw);if(i>=0&&i===p)return N.seats[p];}
+  // igra protiv računala: računalni igrači dobiju imena (kao u online sobi)
+  for(const s of SEAT_NAMES_ALL){const i=s.indexOf(raw);if(i>=0&&i===p)return p===0?N.seats[0]:N.bots[p];}
   if(raw==='Ti'&&p===0)return N.seats[0];
   return raw;
 }
