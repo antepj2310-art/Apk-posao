@@ -52,6 +52,11 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .tag.active{background:var(--gold);color:#222;box-shadow:0 0 14px var(--gold)}
 .tag .dl{display:inline-block;background:#fff;color:#0a4f33;border-radius:50%;width:17px;height:17px;font-size:11px;line-height:17px;text-align:center;margin-left:5px;font-weight:800}
 .tag .tm{font-size:11px;opacity:.85}
+.tag .adb{display:inline-flex;align-items:center;justify-content:center;background:#fff;border-radius:50%;width:20px;height:20px;font-size:14px;line-height:1;margin-left:4px;box-shadow:0 0 0 2px var(--gold);color:#151515}
+.tag .adb .s-H,.tag .adb .s-D{color:#d0141f}
+.dshow{display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(0,0,0,.5);border-radius:10px;padding:4px 6px}
+.dshow b{font-size:11px;color:var(--gold);white-space:nowrap}
+.dshow .dc{display:flex}.dshow .card{--cw:26px;--ch:38px}.dshow .card + .card{margin-left:-9px}
 .tag.active .av{border-color:#222}
 .backs{display:flex;padding-left:11px}
 .backs i{width:22px;height:32px;border-radius:3px;background:repeating-linear-gradient(45deg,#c62832 0 4px,#9a1c25 4px 8px);border:1.5px solid #fff;margin-left:-14px;box-shadow:0 1px 2px rgba(0,0,0,.45)}
@@ -336,6 +341,13 @@ function render(){
   renderTrick();renderHand();renderPanel();
   $('#btnLast').hidden=!(G.lastTrick&&G.phase==='play');
 }
+function declShowHTML(p){
+  const d=G.decl;
+  if(!d||!d.per||!d.per[p]||!d.per[p].length||teamOf(p)!==d.team)return '';
+  if(!(G.phase==='declare'||(G.phase==='play'&&G.trickNo===0)))return '';
+  const cs=[];d.per[p].forEach(x=>(x.cards||[]).forEach(c=>{if(!cs.includes(c))cs.push(c);}));
+  return '<div class="dshow"><b>Zvanje '+sum(d.per[p],x=>x.pts)+'</b><div class="dc">'+sortHand(cs,G.trump).map(c=>cardHTML(c,'nt')).join('')+'</div></div>';
+}
 function renderSeat(p){
   const el=$('#seat'+p);
   const n=G.counts?G.counts[p]:(G.phase==='bid'?6:G.hands[p].length);
@@ -349,8 +361,12 @@ function renderSeat(p){
   if(active&&G.deadline>0)mark+='<span class="tm tmr'+(secondsLeft()<=5?' low':'')+'">⏱'+secondsLeft()+'</span>';
   const raw=(G&&G.names&&G.names[p])||SEAT_NAMES[p];
   const av='<span class="av" style="background:'+avatarColor(p,raw)+'">'+esc((raw.trim()[0]||'?').toUpperCase())+'</span>';
-  let h='<div class="tag'+(active?' active':'')+'">'+av+'<span class="nmx">'+nm(p)+'<small>'+TEAM_NAMES[teamOf(p)]+(p===2?' · partner':'')+'</small></span>'+mark+(G.dealer===p?'<span class="dl" title="djelitelj">D</span>':'')+'</div>';
+  // znak aduta kod igrača koji ga je zvao
+  const adb=G.phase!=='bid'&&G.trump&&G.callerSeat===p?'<span class="adb" title="zvao adut">'+suitSpan(G.trump)+'</span>':'';
+  let h='<div class="tag'+(active?' active':'')+'">'+av+'<span class="nmx">'+nm(p)+'<small>'+TEAM_NAMES[teamOf(p)]+(p===2?' · partner':'')+'</small></span>'+mark+adb+(G.dealer===p?'<span class="dl" title="djelitelj">D</span>':'')+'</div>';
   if(p!==0)h+='<div class="backs">'+'<i></i>'.repeat(n)+'</div>';
+  // priznata zvanja se pokažu kod igrača koji ih je zvao (do kraja prvog štiha)
+  const ds=declShowHTML(p);if(ds)h=p===0?ds+h:h+ds;
   if(bub)h=(p===0?'<div class="bubble'+(pop?' pop':'')+'">'+bub+'</div>':'')+h+(p!==0?'<div class="bubble'+(pop?' pop':'')+'">'+bub+'</div>':'');
   el.innerHTML=h;
 }
