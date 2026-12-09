@@ -17,7 +17,7 @@ const PTS_P={A:11,'10':10,K:4,Q:3,J:2,'9':0,'8':0,'7':0};
 const FOUR_PTS={J:200,'9':150,A:100,'10':100,K:100,Q:100};
 const FOUR_STR={J:6,'9':5,A:4,'10':3,K:2,Q:1};
 const SEAT_NAMES=['Ti','Desni','Partner','Lijevi'];
-const TEAM_NAMES=['MI','VI'];
+const TEAM_NAMES=['MI','ONI'];
 const DECK=[];for(const s of SUITS)for(const r of RANKS)DECK.push(s+r);
 // Pravila koja se mogu birati (u igri protiv računala i u sobi)
 const DEFAULT_RULES={limit:1001,zvanja:true,bela:true,stiglja:true,overtrump:true,trumpPriority:false,level:'hard',turnTime:20};

@@ -224,7 +224,7 @@ const Online=(function(){
         const on=s.uid===R.uid||R.presence[s.uid];
         label=esc(s.name)+(s.uid===m.host?' 👑':'')+(s.uid===R.uid?' <small>(ti)</small>':'')+(on?'':' <small>– nije spojen</small>');
       }else label='🤖 '+BOT_NAMES[i]+' <small>(računalo)</small><small>dodirni za sjesti</small>';
-      return '<button class="lseat'+(s?'':' free')+(i===my?' me':'')+'" data-m="seat'+i+'">'+label+'<i>'+(teamOf(i)===teamOf(my)?'MI':'VI')+'</i></button>';
+      return '<button class="lseat'+(s?'':' free')+(i===my?' me':'')+'" data-m="seat'+i+'">'+label+'<i>'+(teamOf(i)===teamOf(my)?'MI':'ONI')+'</i></button>';
     };
     const r=Object.assign({},DEFAULT_RULES,m.rules||{});
     const sel=(k,opts)=>'<select data-r="'+k+'"'+(host?'':' disabled')+'>'+opts.map(o=>'<option value="'+o[0]+'"'+(String(r[k])===String(o[0])?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
