@@ -25,6 +25,15 @@
 - Testirano (Playwright, `?local=1`, 3 kartice + računalo): čekaonica, cijela dijeljenja, odspajanje igrača,
   ponovno učitavanje domaćina. **S pravim Firebaseom još nije testirano** – treba ga napraviti prema README.md.
 
+## Dodano kasnije
+- Početna stranica (igra stoji dok je otvorena; „natrag” iz igre vodi na nju, s nje izlazi iz aplikacije).
+- Karte u ruci složene 7 8 9 10 J Q K A, boje izmjenično, adut prvi.
+- Zvanja: „Imaš li zvanja?” → Nemam / Imam → igrač sam označi karte → „Zovi 20/50…” ili „Ne zovem”.
+  Pitaju se svi ljudski igrači (da se ne otkrije tko ima zvanje); računalo uvijek zove. Belot (8 u nizu) se zove sam.
+- Vrijeme za potez 20 s (postavke / pravila sobe); kad istekne, slabiji potez (nasumična dopuštena karta, „dalje”, bez zvanja).
+- Računalo igra po pravilima iskusnih igrača (zvanje ~70 %, odbacivanje, vraćanje boje, podigravanje aduta).
+- Novi stol i slike karata (SVG-cards, LGPL).
+
 ## Što treba napraviti vlasnik
 - Firebase projekt i `web/firebase-config.js` – upute u README.md (sve se može s mobitela).
 

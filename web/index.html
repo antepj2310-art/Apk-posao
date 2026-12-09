@@ -128,6 +128,9 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .card.md{--cw:54px;--ch:78px}
 .card.img{background:#fff;border-radius:calc(var(--cw)*.075)}
 .card.img img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
+#hand .card.pick{transform:translateY(-4px)}
+#hand .card.dsel{transform:translateY(-22px);box-shadow:0 0 0 3px #4fc3f7,0 4px 10px rgba(0,0,0,.5)}
+.tmr{font-weight:800}.tmr.low{color:#ff5252}.tag.active .tmr.low{color:#b00020}
 .card.trumpmark::after{content:"";position:absolute;right:4px;top:4px;width:7px;height:7px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 
 /* modal */
@@ -182,6 +185,19 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .lseat.free{background:#fff;border-style:dashed;color:#555}
 .lseat.me{background:var(--gold);color:#222;border-color:#c9a200}
 .modal select:disabled,.modal input:disabled{opacity:.7}
+/* početna stranica */
+#home{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#1f7a4e 0%,#0f4a2f 60%,#06281a 100%);padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);overflow:auto}
+#home[hidden]{display:none}
+#home .hwrap{width:min(100%,380px);text-align:center}
+#home .hcards{position:relative;height:150px;margin:0 auto 6px;width:220px}
+#home .hcards img{position:absolute;left:50%;bottom:0;width:86px;border-radius:7px;box-shadow:0 4px 14px rgba(0,0,0,.5);transform-origin:50% 120%}
+#home h1{margin:6px 0 0;font-size:44px;letter-spacing:2px;color:var(--gold);text-shadow:0 3px 10px rgba(0,0,0,.5)}
+#home .hsub{margin:2px 0 22px;opacity:.8;font-size:15px}
+#home .hbtns{display:flex;flex-direction:column;gap:10px}
+#home .hbtns button{border:0;border-radius:14px;padding:14px 16px;font-size:17px;font-weight:700;background:rgba(255,255,255,.12);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#home .hbtns button.gold{background:var(--gold);color:#222}
+#home .hbtns button small{display:block;font-weight:500;font-size:12px;opacity:.8;margin-top:2px}
+#home .hbtns .row{display:flex;gap:10px}#home .hbtns .row button{flex:1}
 #toast{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);background:rgba(0,0,0,.82);color:#fff;padding:9px 16px;border-radius:12px;font-size:14px;z-index:40;pointer-events:none;opacity:0;transition:opacity .25s;text-align:center;max-width:86%}
 #toast.show{opacity:1}
 </style>
@@ -211,6 +227,14 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
   </main>
   <div id="handArea"><div id="hand"></div></div>
 </div>
+<div id="home" hidden>
+  <div class="hwrap">
+    <div class="hcards"><img src="cards/SA.webp" alt="" style="transform:translateX(-50%) rotate(-24deg)"><img src="cards/DK.webp" alt="" style="transform:translateX(-50%) rotate(-12deg)"><img src="cards/CQ.webp" alt="" style="transform:translateX(-50%) rotate(0deg)"><img src="cards/HJ.webp" alt="" style="transform:translateX(-50%) rotate(12deg)"><img src="cards/S10.webp" alt="" style="transform:translateX(-50%) rotate(24deg)"></div>
+    <h1>BELOT</h1>
+    <div class="hsub">Bela u četvero</div>
+    <div class="hbtns" id="homeBtns"></div>
+  </div>
+</div>
 <div id="modal" hidden></div>
 
 <script src="firebase-config.js"></script>
@@ -225,18 +249,18 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
    Smjer igre je suprotan kazaljci na satu: 0 -> 1 -> 2 -> 3 -> 0
    Par MI = 0 i 2, par VI = 1 i 3
    ===================================================================== */
-const DEFAULTS={limit:1001,level:'hard',speed:'normal',stiglja:true,overtrump:true,fourColor:false,trumpPriority:false,confirmTap:false,cardStyle:'classic'};
+const DEFAULTS={limit:1001,level:'hard',speed:'normal',stiglja:true,overtrump:true,fourColor:false,trumpPriority:false,confirmTap:false,cardStyle:'classic',turnTime:20};
 const SPD={slow:{ai:1050,trick:1600,bid:1000},normal:{ai:650,trick:1050,bid:700},fast:{ai:300,trick:600,bid:350}};
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const UI={timer:null,bubbles:{},bubbleKey:{},collecting:false,resultKey:null,modalDismiss:false,modalHandler:null,modalKind:null,sel:null,backAt:0};
+const UI={declSel:[],declStep:'ask',timer:null,bubbles:{},bubbleKey:{},collecting:false,resultKey:null,modalDismiss:false,modalHandler:null,modalKind:null,sel:null,backAt:0};
 let SETTINGS=loadSettings();
 let G=loadGame();   // igra protiv računala; u online igri G je pogled na zajedničku partiju (toView)
 let NET=null;       // online soba (js/online.js); null = igra protiv računala
 
 function loadSettings(){try{return Object.assign({},DEFAULTS,JSON.parse(localStorage.getItem('belot.settings')||'{}'));}catch(e){return Object.assign({},DEFAULTS);}}
 function saveSettings(){try{localStorage.setItem('belot.settings',JSON.stringify(SETTINGS));}catch(e){}}
-function soloOpts(){return Object.assign({},DEFAULT_RULES,SETTINGS,{turnTime:0});}
+function soloOpts(){return Object.assign({},DEFAULT_RULES,SETTINGS);}
 function loadGame(){
   try{
     const g=JSON.parse(localStorage.getItem('belot.game')||'null');
@@ -273,21 +297,24 @@ function cardHTML(c,cls){
   if(SETTINGS.cardStyle!=='simple')return '<div class="card img s-'+s+' '+(cls||'')+tm+'" data-c="'+c+'"><img src="cards/'+c+'.webp" alt="'+r+sym+'" draggable="false"></div>';
   return '<div class="card s-'+s+' '+(cls||'')+tm+'" data-c="'+c+'"><div class="ix"><b>'+r+'</b><i>'+sym+'</i></div><div class="mid">'+(face?'<span class="fl">'+r+'</span><span class="fs">'+sym+'</span>':sym)+'</div><div class="ix br"><b>'+r+'</b><i>'+sym+'</i></div></div>';
 }
+const HAND_SUITS=['H','S','D','C'];   // izmjenično crvena i crna boja
 function sortHand(h,T){
-  const order=T?[T].concat(SUITS.filter(s=>s!==T)):SUITS;
-  return h.slice().sort((a,b)=>{const d=order.indexOf(a[0])-order.indexOf(b[0]);if(d)return d;return ordIn(b,T)-ordIn(a,T);});
+  const order=T?[T].concat(HAND_SUITS.filter(s=>s!==T)):HAND_SUITS;
+  // unutar boje: 7 8 9 10 J Q K A
+  return h.slice().sort((a,b)=>{const d=order.indexOf(a[0])-order.indexOf(b[0]);if(d)return d;return SEQ_ORDER.indexOf(rankOf(a))-SEQ_ORDER.indexOf(rankOf(b));});
 }
 function suitSpan(s){return '<span class="s-'+s+'">'+SUIT_SYM[s]+'</span>';}
 function bubble(seat,html,ms){UI.bubbles[seat]={html,until:Date.now()+(ms||1600)};setTimeout(render,(ms||1600)+30);}
 function toast(msg,ms){const t=$('#toast');t.innerHTML=msg;t.classList.add('show');clearTimeout(UI.toastT);UI.toastT=setTimeout(()=>t.classList.remove('show'),ms||1800);}
 function myLegal(){return legalMoves(G.hands[0],G.trick,G.trump,G.opts.overtrump);}
-function secondsLeft(){return G.deadline>0&&NET?Math.max(0,Math.ceil((G.deadline-NET.now())/1000)):0;}
+const clockNow=()=>NET?NET.now():Date.now();
+function secondsLeft(){return G.deadline>0?Math.max(0,Math.ceil((G.deadline-clockNow())/1000)):0;}
 
 function render(){
   if(!G)return;
   document.body.classList.toggle('four',!!SETTINGS.fourColor);
   $('#scoreMi').textContent=G.scores[0];$('#scoreVi').textContent=G.scores[1];
-  const live=G.phase==='play'||G.phase==='declare'||G.phase==='handEnd';
+  const live=G.phase==='play'||G.phase==='declare'||G.phase==='declChoice'||G.phase==='handEnd';
   const zv=t=>(G.decl&&G.decl.pts?G.decl.pts[t]:0)+(G.belaPts?G.belaPts[t]:0);
   $('#dMi').textContent=live?G.cardPts[0]:0;$('#dVi').textContent=live?G.cardPts[1]:0;
   $('#zMi').textContent=live?zv(0):0;$('#zVi').textContent=live?zv(1):0;
@@ -312,7 +339,7 @@ function renderSeat(p){
   const pop=bub&&UI.bubbleKey[p]!==bub;UI.bubbleKey[p]=bub;
   let mark='';
   if(NET&&p!==0&&G.auto&&G.auto[p])mark='<span class="tm" title="igra računalo">🤖</span>';
-  if(NET&&active&&G.deadline>0)mark+='<span class="tm">⏱'+secondsLeft()+'</span>';
+  if(active&&G.deadline>0)mark+='<span class="tm tmr'+(secondsLeft()<=5?' low':'')+'">⏱'+secondsLeft()+'</span>';
   const raw=(G&&G.names&&G.names[p])||SEAT_NAMES[p];
   const av='<span class="av" style="background:'+avatarColor(p,raw)+'">'+esc((raw.trim()[0]||'?').toUpperCase())+'</span>';
   let h='<div class="tag'+(active?' active':'')+'">'+av+'<span class="nmx">'+nm(p)+'<small>'+TEAM_NAMES[teamOf(p)]+(p===2?' · partner':'')+'</small></span>'+mark+(G.dealer===p?'<span class="dl" title="djelitelj">D</span>':'')+'</div>';
@@ -332,9 +359,11 @@ function renderHand(){
   const myTurn=G.phase==='play'&&G.turn===0&&G.trick.length<4;
   const legal=myTurn?myLegal():[];
   if(!myTurn)UI.sel=null;
+  const picking=declPicking();
+  if(!picking){UI.declSel=[];UI.declStep='ask';}
   let html='';
   for(const c of cards){
-    let cls='';
+    let cls=picking?(UI.declSel.includes(c)?'dsel':'pick'):'';
     if(myTurn)cls=legal.includes(c)?'playable':'dim';
     if(UI.sel===c)cls+=' sel';
     html+=cardHTML(c,cls);
@@ -348,8 +377,36 @@ function renderPanel(){
     const mus=G.dealer===0;
     pn.innerHTML='<div class="ptitle">'+(mus?'Moraš zvati adut (mus)':'Zoveš li adut?')+'</div><div class="suits">'+SUITS.map(s=>'<button class="sbtn" data-bid="'+s+'"><span class="s-'+s+'">'+SUIT_SYM[s]+'</span><small>'+SUIT_NAME[s]+'</small></button>').join('')+'</div>'+(mus?'':'<button class="btn ghost wide" data-bid="pass">Dalje</button>');
     pn.hidden=false;
-  }else if(G.phase==='declare'){pn.innerHTML=declHTML();pn.hidden=false;}
+  }else if(G.phase==='declChoice'){pn.innerHTML=declChoiceHTML();pn.hidden=false;}
+  else if(G.phase==='declare'){pn.innerHTML=declHTML();pn.hidden=false;}
   else{pn.hidden=true;pn.innerHTML='';}
+}
+const declPicking=()=>G.phase==='declChoice'&&G.declPending&&G.declPending[0];
+function declChoiceHTML(){
+  const tl=G.deadline>0?' <span class="tmr'+(secondsLeft()<=5?' low':'')+'">⏱'+secondsLeft()+' s</span>':'';
+  if(!declPicking()){
+    const w=[1,2,3].filter(p=>G.declPending&&G.declPending[p]).map(nm).join(', ');
+    return '<div class="ptitle">Zvanja</div><div class="dinfo">Čeka se: '+(w||'…')+tl+'</div>';
+  }
+  const sel=UI.declSel||[];
+  const ds=declFromCards(G.hands[0],sel);
+  let body,btns;
+  const head='<div class="dinfo">Adut '+suitSpan(G.trump)+' '+SUIT_NAME[G.trump]+' · '+zvao(G.callerSeat)+'</div>';
+  if(UI.declStep!=='pick'){
+    return '<div class="ptitle">Imaš li zvanja?'+tl+'</div>'+head+
+      '<div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1" data-act="declno">Nemam</button><button class="btn gold" style="flex:1" data-act="declhave">Imam</button></div>';
+  }
+  if(!sel.length){
+    body='<b>Dodirni u ruci karte koje zoveš.</b>';
+    btns='<div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1" data-act="declback">Natrag</button><button class="btn ghost" style="flex:1" data-act="declno">Ne zovem</button></div>';
+  }else if(ds===null){
+    body='Označene karte ('+sel.length+') nisu zvanje.<br><small>Niz: barem 3 karte zaredom u istoj boji (7 8 9 10 J Q K A). Četiri iste: J, 9, A, 10, K ili Q.</small>';
+    btns='<div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1" data-act="declclear">Poništi</button><button class="btn ghost" style="flex:1" data-act="declno">Ne zovem</button></div>';
+  }else{
+    body=ds.map(declText).join(' · ');
+    btns='<div style="display:flex;gap:8px"><button class="btn ghost" style="flex:1" data-act="declno">Ne zovem</button><button class="btn gold" style="flex:1.4" data-act="declyes">Zovi '+ds.map(d=>d.pts).join(' + ')+'</button></div>';
+  }
+  return '<div class="ptitle">Označi zvanje'+tl+'</div>'+head+'<div class="dinfo">'+body+'</div>'+btns;
 }
 function declHTML(){
   const d=G.decl;let rows='';
@@ -372,24 +429,48 @@ function declHTML(){
 /* ---------- tijek ---------- */
 function tick(){
   clearTimeout(UI.timer);UI.timer=null;
+  if(UI.home)return;          // igra stoji dok je otvorena početna stranica
   render();
   if(NET){NET.tick();return;}
   const sp=SPD[SETTINGS.speed]||SPD.normal;
   switch(G.phase){
     case 'bid':
-      if(G.bidTurn===0)return;
+      if(G.bidTurn===0){armSoloTimer();return;}
       UI.timer=setTimeout(()=>{const seat=G.bidTurn;doBid(seat,aiBid(G,seat));},sp.bid);return;
+    case 'declChoice':
+      for(let p=1;p<4;p++)if(G.phase==='declChoice'&&G.declPending[p])applyDeclChoice(G,p,aiDeclare(G,p));
+      if(G.phase!=='declChoice'){save();tick();}
+      else armSoloTimer();
+      return;
     case 'declare':return;
     case 'play':
       if(G.trick.length===4){
         highlightWinner();
         UI.timer=setTimeout(collectNow,sp.trick);return;
       }
-      if(G.turn===0)return;
+      if(G.turn===0){armSoloTimer();return;}
       UI.timer=setTimeout(()=>{const seat=G.turn;doPlay(seat,aiChooseCard(G,seat));},sp.ai);return;
     case 'handEnd':case 'matchEnd':showResult();return;
   }
 }
+// 20 s (po postavkama) za potez; kad istekne, računalo odigra slabiji potez umjesto tebe
+function armSoloTimer(){
+  const tt=(SETTINGS.turnTime||0)*1000;if(!tt)return;
+  if(!G.deadline)G.deadline=Date.now()+tt;
+  UI.timer=setTimeout(soloTimeout,Math.max(0,G.deadline-Date.now()));
+  render();
+}
+function soloTimeout(){
+  if(NET||UI.home)return;
+  const mine=(G.phase==='bid'&&G.bidTurn===0)||declPicking()||(G.phase==='play'&&G.turn===0&&G.trick.length<4);
+  if(!mine)return;
+  const m=weakMove(G,0);UI.declSel=[];UI.sel=null;
+  toast('Isteklo vrijeme – računalo je odigralo umjesto tebe.',2400);
+  if(m.type==='bid')doBid(0,m.suit);
+  else if(m.type==='decl'){applyDeclChoice(G,0,[]);save();tick();}
+  else doPlay(0,m.card);
+}
+setInterval(()=>{if(!NET&&!UI.home&&G&&G.deadline>0){for(let p=0;p<4;p++)renderSeat(p);if(G.phase==='declChoice')renderPanel();}},1000);
 function highlightWinner(){const wi=winnerIdx(G.trick,G.trump);const el=$$('#trick .card')[wi];if(el)el.classList.add('wincard');}
 function doBid(seat,suit){
   const wasDealer=seat===G.dealer;
@@ -413,6 +494,35 @@ function collectNow(){
   clearTimeout(UI.timer);
   animateCollect(G.trickSeats[winnerIdx(G.trick,G.trump)],()=>{collectTrick(G);save();tick();});
 }
+
+/* ---------- početna stranica ---------- */
+function soloInProgress(){return G&&!NET&&G.phase!=='matchEnd'&&(G.handNo>1||G.history.length>0||G.trickNo>0||G.phase!=='bid'||G.bids.some(b=>b));}
+function renderHome(){
+  const cont=soloInProgress();
+  $('#homeBtns').innerHTML=
+    (cont?'<button class="gold" data-h="continue">▶ Nastavi igru<small>MI '+G.scores[0]+' : '+G.scores[1]+' VI · igra do '+G.opts.limit+'</small></button>':'')+
+    '<button'+(cont?'':' class="gold"')+' data-h="new">'+(cont?'Nova igra protiv računala':'▶ Igraj protiv računala')+'</button>'+
+    '<button data-h="online">🌐 Igraj online<small>s prijateljima, kodom sobe</small></button>'+
+    '<div class="row"><button data-h="rules">📖 Pravila</button><button data-h="settings">⚙️ Postavke</button></div>';
+}
+function showHomeScreen(){
+  clearTimeout(UI.timer);UI.timer=null;
+  UI.home=true;closeModal();save();renderHome();$('#home').hidden=false;
+}
+function hideHome(){UI.home=false;$('#home').hidden=true;}
+$('#home').addEventListener('click',e=>{
+  const b=e.target.closest('[data-h]');if(!b)return;
+  const a=b.dataset.h;
+  if(a==='continue'){hideHome();UI.resultKey=null;G.deadline=0;tick();}
+  else if(a==='new'){
+    if(soloInProgress())openModal('<h2>Nova igra?</h2><p style="text-align:center">Spremljena partija (MI '+G.scores[0]+' : '+G.scores[1]+' VI) će se poništiti.</p><div class="btns row2"><button class="btn ghost" style="color:#0a4f33" data-m="no">Odustani</button><button class="btn gold" data-m="yes">Da, nova igra</button></div>',
+      x=>{if(x==='yes'){hideHome();startNewMatch();}else closeModal();},true);
+    else{hideHome();startNewMatch();}
+  }
+  else if(a==='online')Online.showHome();
+  else if(a==='rules')showRules();
+  else if(a==='settings')showSettings();
+});
 
 /* ---------- prozori ---------- */
 function openModal(html,handler,dismiss,kind){const m=$('#modal');m.innerHTML='<div class="modal">'+html+'</div>';m.hidden=false;UI.modalHandler=handler||null;UI.modalDismiss=!!dismiss;UI.modalKind=kind||null;}
@@ -461,12 +571,12 @@ function showMenu(){
     (G&&G.lastTrick?'<button class="btn" data-m="last">↺ Zadnji štih</button>':'')+
     '<button class="btn" data-m="settings">⚙️ Postavke</button>'+
     '<button class="btn" data-m="rules">📖 Pravila</button>'+
-    '<button class="btn" data-m="online">🌐 Igraj online</button>'+
+    '<button class="btn" data-m="home">🏠 Početna stranica</button>'+
     '<button class="btn gold" data-m="new">Nova igra</button>'+
     '<button class="btn ghost" style="color:#0a4f33" data-m="close">Zatvori</button></div>',
   a=>{
     if(a==='sheet')showSheet();else if(a==='last')showLast();else if(a==='settings')showSettings();else if(a==='rules')showRules();
-    else if(a==='online')Online.showHome();else if(a==='new')confirmNew();else closeModal();
+    else if(a==='home')showHomeScreen();else if(a==='new')confirmNew();else closeModal();
   },true);
 }
 function confirmNew(){
@@ -496,6 +606,7 @@ function showSettings(){
   const rules=NET?'<p style="font-size:13px;color:#666">Pravila online partije bira domaćin u čekaonici.</p>':
     '<div class="set"><span>Igra se do</span>'+sel('limit',[[501,'501'],[701,'701'],[1001,'1001']])+'</div>'+
     '<div class="set"><span>Protivnici<small>Jako = računalo „razmišlja“ simulacijom</small></span>'+sel('level',[['easy','Lagano'],['hard','Jako']])+'</div>'+
+    '<div class="set"><span>Vrijeme za potez<small>kad istekne, računalo odigra slabiji potez umjesto tebe</small></span>'+sel('turnTime',[[0,'Bez ograničenja'],[20,'20 s'],[30,'30 s'],[60,'60 s']])+'</div>'+
     '<div class="set"><span>Štiglja (svi štihovi) +90</span>'+chk('stiglja')+'</div>'+
     '<div class="set"><span>Obavezno nadrezivanje<small>bez boje moraš baciti jači adut od već bačenog, ako ga imaš</small></span>'+chk('overtrump')+'</div>'+
     '<div class="set"><span>Jednako zvanje: prednost adutu<small>inače prednost ima onaj bliži djelitelju s desne</small></span>'+chk('trumpPriority')+'</div>';
@@ -508,7 +619,7 @@ function showSettings(){
   ()=>closeModal(),true);
   $$('#modal [data-k]').forEach(el=>el.addEventListener('change',()=>{
     const k=el.dataset.k;let v=el.type==='checkbox'?el.checked:el.value;
-    if(k==='limit')v=parseInt(v,10);
+    if(k==='limit'||k==='turnTime')v=parseInt(v,10);
     SETTINGS[k]=v;saveSettings();
     if(G&&!NET){G.opts=soloOpts();save();}
     render();
@@ -519,7 +630,7 @@ function showRules(){
   '<p><b>MI</b> (Ti + Partner gore) igramo protiv para <b>VI</b> (Lijevi + Desni). Igra se s 32 karte, sve u smjeru suprotnom od kazaljke na satu.</p>'+
   '<h3>Dijeljenje i adut</h3><ul><li>Svatko dobije 6 karata + 2 karte talona (talon se otvara tek kad je adut zvan).</li><li>Prvi zove igrač desno od djelitelja: odredi adut ili kaže „dalje“. Djelitelj mora zvati (<b>mus</b>).</li></ul>'+
   '<h3>Vrijednost karata</h3><table class="vals"><tr><th>U adutu</th><th></th><th>Nije adut</th><th></th></tr><tr><td>Dečko (J)</td><td>20</td><td>As</td><td>11</td></tr><tr><td>Devetka</td><td>14</td><td>Desetka</td><td>10</td></tr><tr><td>As</td><td>11</td><td>Kralj</td><td>4</td></tr><tr><td>Desetka</td><td>10</td><td>Dama</td><td>3</td></tr><tr><td>Kralj</td><td>4</td><td>Dečko</td><td>2</td></tr><tr><td>Dama</td><td>3</td><td>9, 8, 7</td><td>0</td></tr><tr><td>8, 7</td><td>0</td><td></td><td></td></tr></table><p>Zadnji štih nosi još 10 bodova – ukupno 162 u igri.</p>'+
-  '<h3>Zvanja</h3><ul><li>4 dečka 200, 4 devetke 150, 4 asa / desetke / kralja / dame 100 (8 i 7 ne vrijede).</li><li>Niz u istoj boji (A K Q J 10 9 8 7): 3 karte 20, 4 karte 50, 5–7 karata 100.</li><li>Četiri iste jače su od niza od 5. Kod nizova iste duljine jači je onaj s višom kartom; kod potpuno jednakih prednost ima igrač bliži djelitelju s desne.</li><li>Zvanja dobiva samo par s najjačim zvanjem – ali sva svoja (oba partnera).</li><li><b>Belot</b> – 8 karata u nizu iste boje: odmah dobivena cijela partija.</li><li><b>Bela</b> – kralj i dama u adutu: +20, najavljuje se kod bacanja prve od te dvije karte (aplikacija to radi sama).</li></ul>'+
+  '<h3>Zvanja</h3><ul><li>4 dečka 200, 4 devetke 150, 4 asa / desetke / kralja / dame 100 (8 i 7 ne vrijede).</li><li>Niz u istoj boji (A K Q J 10 9 8 7): 3 karte 20, 4 karte 50, 5–7 karata 100.</li><li>Četiri iste jače su od niza od 5. Kod nizova iste duljine jači je onaj s višom kartom; kod potpuno jednakih prednost ima igrač bliži djelitelju s desne.</li><li>Zvanja dobiva samo par s najjačim zvanjem – ali sva svoja (oba partnera).</li><li>Zvanje moraš sam pronaći: nakon zvanja aduta na pitanje <b>Imaš li zvanja?</b> odgovori <b>Nemam</b> ili <b>Imam</b>, zatim u ruci označi karte koje zoveš i dodirni <b>Zovi 20</b>, <b>Zovi 50</b>… Možeš i ne zvati – ponekad se isplati.</li><li>Za svaki potez ima se 20 sekundi (može se promijeniti u postavkama). Kad istekne, računalo odigra slabiji potez umjesto tebe.</li><li><b>Belot</b> – 8 karata u nizu iste boje: odmah dobivena cijela partija.</li><li><b>Bela</b> – kralj i dama u adutu: +20, najavljuje se kod bacanja prve od te dvije karte (aplikacija to radi sama).</li></ul>'+
   '<h3>Bacanje</h3><ul><li>Mora se poštivati boja i baciti jača karta ako je imaš (<b>iber</b>).</li><li>Ako nemaš boju – moraš baciti adut (i to jači od već bačenog aduta ako ga imaš). Ako nemaš ni adut – bilo koja karta.</li><li>Kad je boja presječena adutom, oni koji imaju boju ne moraju ibrati.</li><li>Aplikacija ne dopušta nepravilno bacanje – dopuštene karte su istaknute.</li></ul>'+
   '<h3>Bodovanje</h3><ul><li>Par koji je zvao mora skupiti više od pola svih bodova (karte + zvanja + bela). Tada svaki par upisuje svoje.</li><li>Ako ne skupi – <b>pad</b>: sve bodove dobiva protivnik, a padu se upisuje crtica.</li><li>Štiglja (svi štihovi): +90 (može se isključiti u postavkama).</li><li>Pobjeđuje par koji prvi skupi 1001 (ili po izboru 501/701). Ako oba prijeđu granicu, pobjeđuje onaj s više bodova; kod jednakih – neriješeno.</li></ul>'+
   '<h3>Kako dobro igrati</h3>'+
@@ -541,6 +652,11 @@ function showRules(){
 $('#hand').addEventListener('click',e=>{
   const el=e.target.closest('.card');if(!el||!el.dataset.c)return;
   const c=el.dataset.c;
+  if(declPicking()){
+    UI.declStep='pick';
+    const i=UI.declSel.indexOf(c);if(i>=0)UI.declSel.splice(i,1);else UI.declSel.push(c);
+    renderHand();renderPanel();return;
+  }
   if(G.phase==='bid'){toast('Najprije se zove adut.');return;}
   if(G.phase!=='play'||G.turn!==0||G.trick.length>=4){if(G.phase==='play')toast('Nisi na redu.',1000);return;}
   if(!myLegal().includes(c)){toast(illegalReason(G.hands[0],G.trick,G.trump,c),2200);return;}
@@ -553,6 +669,14 @@ $('#panel').addEventListener('click',e=>{
   if(b.dataset.bid&&G.phase==='bid'&&G.bidTurn===0){
     const suit=b.dataset.bid==='pass'?null:b.dataset.bid;
     if(NET)NET.send('bid',{suit});else doBid(0,suit);
+  }
+  else if(b.dataset.act==='declclear'){UI.declSel=[];renderHand();renderPanel();}
+  else if(b.dataset.act==='declhave'){UI.declStep='pick';renderPanel();}
+  else if(b.dataset.act==='declback'){UI.declStep='ask';UI.declSel=[];renderHand();renderPanel();}
+  else if((b.dataset.act==='declyes'||b.dataset.act==='declno')&&declPicking()){
+    const cards=b.dataset.act==='declyes'?UI.declSel.slice():[];
+    UI.declSel=[];
+    if(NET)NET.send('decl',{cards});else{applyDeclChoice(G,0,cards);save();tick();}
   }
   else if(b.dataset.act==='startplay'&&G.phase==='declare'){
     if(NET)NET.send('ready',{});else{startPlay(G);save();tick();}
@@ -571,9 +695,9 @@ window.addEventListener('resize',()=>{layout();});
 window.onAndroidBack=function(){
   if(modalOpen()&&UI.modalDismiss){closeModal();return true;}
   if(modalOpen())return true;
-  const now=Date.now();
-  if(now-UI.backAt<2000)return false;
-  UI.backAt=now;toast('Pritisni još jednom za izlaz.<br>'+(NET?'Igra se nastavlja kad se vratiš.':'Igra je spremljena.'));return true;
+  if(UI.home)return false;               // s početne stranice: izlaz iz aplikacije
+  if(NET){showMenu();return true;}       // u online sobi: izbornik (tamo je i izlaz iz sobe)
+  showHomeScreen();return true;          // iz igre: na početnu stranicu (igra stoji i spremljena je)
 };
 
 /* ---------- pokretanje ---------- */
@@ -581,8 +705,8 @@ layout();
 // slike karata unaprijed u memoriju (bez treptanja kod prvog prikaza)
 for(const c of DECK)new Image().src='cards/'+c+'.webp';
 if(!G){G=newMatch(soloOpts());dealHand(G);save();}
-else G.opts=soloOpts();
-tick();
+else{G.opts=soloOpts();G.deadline=0;}
+showHomeScreen();
 if('serviceWorker' in navigator&&location.protocol==='https:'&&location.hostname!=='appassets.androidplatform.net')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 <script src="js/online.js"></script>

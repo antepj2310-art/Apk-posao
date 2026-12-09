@@ -20,7 +20,7 @@ const SEAT_NAMES=['Ti','Desni','Partner','Lijevi'];
 const TEAM_NAMES=['MI','VI'];
 const DECK=[];for(const s of SUITS)for(const r of RANKS)DECK.push(s+r);
 // Pravila koja se mogu birati (u igri protiv računala i u sobi)
-const DEFAULT_RULES={limit:1001,zvanja:true,bela:true,stiglja:true,overtrump:true,trumpPriority:false,level:'hard',turnTime:0};
+const DEFAULT_RULES={limit:1001,zvanja:true,bela:true,stiglja:true,overtrump:true,trumpPriority:false,level:'hard',turnTime:20};
 
 const rankOf=c=>c.slice(1), teamOf=p=>p%2;
 const ordIn=(c,T)=>(c[0]===T?TRUMP_ORDER:PLAIN_ORDER).indexOf(c.slice(1));
@@ -94,7 +94,10 @@ function declText(d){
 }
 const NO_DECL=()=>({team:-1,pts:[0,0],per:[[],[],[],[]],bestP:-1});
 function resolveDecl(hands,dealer,T,trumpPriority){
-  const per=[0,1,2,3].map(p=>findDeclarations(hands[p]));
+  return resolveFromPer([0,1,2,3].map(p=>findDeclarations(hands[p])),dealer,T,trumpPriority);
+}
+// per = zvanja koja su igrači stvarno zvali (igrač smije prešutjeti svoje zvanje)
+function resolveFromPer(per,dealer,T,trumpPriority){
   const order=[1,2,3,4].map(k=>(dealer+k)%4);
   let best=null,bestP=-1;
   for(const p of order){
@@ -147,18 +150,63 @@ function applyBid(g,seat,suit){
   g.trump=suit;g.caller=teamOf(seat);g.callerSeat=seat;
   for(let p=0;p<4;p++){g.hands[p]=g.hands[p].concat(g.talon[p]);g.talon[p]=[];}
   if(g.opts.bela)for(let p=0;p<4;p++)if(g.hands[p].includes(suit+'K')&&g.hands[p].includes(suit+'Q'))g.belaPlayer=p;
-  const r=g.opts.zvanja?resolveDecl(g.hands,g.dealer,suit,g.opts.trumpPriority):NO_DECL();
-  g.decl=r;
   g.turn=(g.dealer+1)%4;g.ready=[false,false,false,false];
-  if(r.belot!==undefined){
+  const per=g.opts.zvanja?[0,1,2,3].map(p=>findDeclarations(g.hands[p])):[[],[],[],[]];
+  const full=resolveFromPer(per,g.dealer,suit,g.opts.trumpPriority);
+  if(full.belot!==undefined){                  // belot (8 u nizu) se uvijek zove – odmah dobivena partija
+    const r=full;g.decl=r;
     g.phase='matchEnd';g.winner=teamOf(r.belot);
     g.result={belot:true,seat:r.belot,decl:r.per[r.belot].find(d=>d.type==='belot')};
     g.history.push({belot:true,team:teamOf(r.belot),mi:0,vi:0,pad:-1,caller:g.caller,callerSeat:seat,trump:suit});
     return true;
   }
+  // Zvanja: svaki igrač sam pronađe svoje zvanje i označi karte (ili ne zove).
+  // Pitaju se svi igrači, da se po pitanju ne vidi tko ima zvanje.
+  g.declMade=[[],[],[],[]];
+  if(!g.opts.zvanja){finishDecl(g);return true;}
+  g.declPending=[true,true,true,true];g.phase='declChoice';
+  return true;
+}
+// zvanja iz označenih karata; null ako označene karte nisu (samo) zvanje
+function declFromCards(hand,cards){
+  if(!cards||!cards.length)return [];
+  if(!cards.every(c=>hand.includes(c))||new Set(cards).size!==cards.length)return null;
+  const ds=findDeclarations(cards),cov=new Set();
+  ds.forEach(d=>d.cards.forEach(c=>cov.add(c)));
+  if(!ds.length||cards.some(c=>!cov.has(c)))return null;
+  return ds.filter(d=>d.type!=='belot');
+}
+// cards: označene karte (prazno = ne zovem); true = sva zvanja iz ruke (računalo)
+function applyDeclChoice(g,seat,cards){
+  if(g.phase!=='declChoice'||!g.declPending[seat])return false;
+  if(cards===true)cards=[...new Set(findDeclarations(g.hands[seat]).flatMap(d=>d.cards))];
+  const ds=declFromCards(g.hands[seat],cards===false?[]:cards);
+  if(ds===null)return false;
+  g.declMade[seat]=ds;g.declPending[seat]=false;g.deadline=0;
+  if(!g.declPending.some(x=>x))finishDecl(g);
+  return true;
+}
+function finishDecl(g){
+  const per=g.declMade||[[],[],[],[]];
+  const r=resolveFromPer(per,g.dealer,g.trump,g.opts.trumpPriority);
+  g.decl=r;g.deadline=0;g.ready=[false,false,false,false];
   if(r.team>=0)for(let p=0;p<4;p++)if(teamOf(p)===r.team)for(const d of r.per[p])for(const c of d.cards)if(!g.known[p].includes(c))g.known[p].push(c);
   g.phase=r.per.some(x=>x.length)?'declare':'play';
-  return true;
+}
+// računalo uvijek zove svoje zvanje
+function aiDeclare(g,seat){return true;}
+// slabiji potez kad igraču istekne vrijeme
+function weakMove(g,seat){
+  if(g.phase==='bid')return{type:'bid',suit:seat===g.dealer?maxBy(SUITS,s=>bidScore(g.hands[seat],s)):null};
+  if(g.phase==='declChoice')return{type:'decl',cards:[]};
+  const legal=legalMoves(g.hands[seat],g.trick,g.trump,g.opts.overtrump);
+  return{type:'play',card:legal[Math.floor(Math.random()*legal.length)]};
+}
+function applyWeakMove(g,seat){
+  const m=weakMove(g,seat);
+  if(m.type==='bid')return applyBid(g,seat,m.suit);
+  if(m.type==='decl')return applyDeclChoice(g,seat,m.cards);
+  return !!applyPlay(g,seat,m.card);
 }
 function startPlay(g){if(g.phase!=='declare')return false;g.phase='play';g.deadline=0;g.ready=[false,false,false,false];return true;}
 function applyPlay(g,seat,card){
@@ -212,7 +260,7 @@ function publicOf(g){
   return clone({v:g.v,mid:g.mid,opts:g.opts,names:g.names,scores:g.scores,history:g.history,dealer:g.dealer,phase:g.phase,handNo:g.handNo,winner:g.winner,
     bidTurn:g.bidTurn,bids:g.bids,trump:g.trump,caller:g.caller,callerSeat:g.callerSeat,turn:g.turn,trick:g.trick,trickSeats:g.trickSeats,
     cardPts:g.cardPts,tricksWon:g.tricksWon,trickNo:g.trickNo,lastTrick:g.lastTrick,belaPts:g.belaPts,result:g.result,ev:g.ev,ready:g.ready,
-    deadline:g.deadline||0,decl,counts:g.phase==='bid'?[6,6,6,6]:(g.hands||[[],[],[],[]]).map(h=>h.length)});
+    deadline:g.deadline||0,decl,declPending:g.phase==='declChoice'?g.declPending:null,counts:g.phase==='bid'?[6,6,6,6]:(g.hands||[[],[],[],[]]).map(h=>h.length)});
 }
 /* Pogled za igrača na sjedalu m: sva sjedala se okrenu tako da je on uvijek dolje (0),
    a „MI“ je uvijek njegov par. */
@@ -225,7 +273,7 @@ function toView(pub,m,myHand){
   const ta=a=>a?(odd?[a[1],a[0]]:a.slice()):a;
   V.mySeat=m;
   V.dealer=rs(V.dealer);V.bidTurn=rs(V.bidTurn);V.turn=rs(V.turn);V.callerSeat=rs(V.callerSeat);V.caller=rt(V.caller);V.winner=rt(V.winner);
-  V.bids=sa(V.bids);V.ready=sa(V.ready);V.counts=sa(V.counts);V.names=sa(V.names);
+  V.bids=sa(V.bids);V.declPending=sa(V.declPending);V.ready=sa(V.ready);V.counts=sa(V.counts);V.names=sa(V.names);
   if(V.names)V.names[0]='Ti';
   V.trickSeats=(V.trickSeats||[]).map(rs);V.trick=V.trick||[];
   V.scores=ta(V.scores);V.cardPts=ta(V.cardPts);V.tricksWon=ta(V.tricksWon);V.belaPts=ta(V.belaPts);
@@ -529,6 +577,7 @@ function aiBid(g,seat){
 function autoPlayHand(g){
   while(g.phase==='bid'){const s=aiBid(g,g.bidTurn);if(!applyBid(g,g.bidTurn,s))throw new Error('bid');}
   if(g.phase==='matchEnd')return;
+  for(let p=0;p<4;p++)if(g.phase==='declChoice'&&g.declPending[p])applyDeclChoice(g,p,aiDeclare(g,p));
   startPlay(g);
   while(g.phase==='play'){
     if(g.trick.length===4){

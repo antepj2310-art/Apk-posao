@@ -88,7 +88,7 @@ const Online=(function(){
         if(!m||db.now()-(m.created||0)>ROOM_TTL)code=c;
       }
       if(!code)throw new Error('Pokušaj ponovno.');
-      const rules={};const src=Object.assign({},DEFAULT_RULES,SETTINGS,{turnTime:0});
+      const rules={};const src=Object.assign({},DEFAULT_RULES,SETTINGS);
       for(const k of RULE_KEYS)rules[k]=src[k];
       await db.set('rooms/'+code+'/meta',{host:db.uid,status:'lobby',created:db.now(),rules,seats:{s0:{uid:db.uid,name}}});
       await db.update('rooms/'+code,{state:null,hands:null,hostdata:null,actions:null});
@@ -121,6 +121,7 @@ const Online=(function(){
     R={code,P,uid:db.uid,meta:null,presence:{},pubStr:null,handStr:null,offs:[],host:null,evId:undefined,pending:null};
     saveRoom(code);
     NET=API;
+    hideHome();
     clearTimeout(UI.timer);UI.timer=null;
     G=emptyView();UI.resultKey=null;$('#trick').innerHTML='';
     closeModal();render();
@@ -130,7 +131,7 @@ const Online=(function(){
     r.offs.push(db.on(P+'presence',p=>{if(R===r){r.presence=p||{};onPresence();}}));
     r.offs.push(db.on(P+'state',s=>{if(R===r&&typeof s==='string'&&s!==r.pubStr){r.pubStr=s;rebuild();}}));
     r.offs.push(db.on(P+'hands/'+r.uid,h=>{if(R===r&&typeof h==='string'&&h!==r.handStr){r.handStr=h;rebuild();}}));
-    r.tickIv=setInterval(()=>{if(R===r&&G&&G.deadline>0&&r.meta&&r.meta.status==='playing'){render();if(G.phase==='declare')renderPanel();}},1000);
+    r.tickIv=setInterval(()=>{if(R===r&&G&&G.deadline>0&&r.meta&&r.meta.status==='playing'){render();if(G.phase==='declare'||G.phase==='declChoice')renderPanel();}},1000);
   }
   function stop(){
     const r=R;if(!r)return;
@@ -144,7 +145,7 @@ const Online=(function(){
     const r=stop();if(!r)return;
     saveRoom(null);
     G=SOLO||G;SOLO=null;UI.resultKey=null;UI.collecting=false;$('#trick').innerHTML='';
-    closeModal();tick();
+    closeModal();showHomeScreen();
     if(msg)toast(msg,3000);
     try{
       await db.remove(r.P+'presence/'+r.uid);
@@ -196,7 +197,7 @@ const Online=(function(){
       '<h3>Pravila'+(host?'':' <small style="color:#666;font-weight:400">(bira domaćin)</small>')+'</h3>'+
       '<div class="set"><span>Igra se do</span>'+sel('limit',[[501,'501'],[701,'701'],[1001,'1001']])+'</div>'+
       '<div class="set"><span>Računalni igrači</span>'+sel('level',[['easy','Lagano'],['hard','Jako']])+'</div>'+
-      '<div class="set"><span>Vrijeme za potez<small>kad istekne, igra računalo</small></span>'+sel('turnTime',[[0,'Bez ograničenja'],[15,'15 s'],[30,'30 s'],[60,'60 s']])+'</div>'+
+      '<div class="set"><span>Vrijeme za potez<small>kad istekne, računalo odigra slabiji potez</small></span>'+sel('turnTime',[[0,'Bez ograničenja'],[20,'20 s'],[30,'30 s'],[60,'60 s']])+'</div>'+
       '<div class="set"><span>Štiglja +90</span>'+chk('stiglja')+'</div>'+
       '<div class="set"><span>Obavezno nadrezivanje</span>'+chk('overtrump')+'</div>'+
       '<div class="set"><span>Jednako zvanje: prednost adutu</span>'+chk('trumpPriority')+'</div>'+
@@ -394,10 +395,17 @@ const Online=(function(){
     let wait=null,act=null,changed=false;
     const turnOf=(s,aiDelay,aiAct)=>{
       if(isAuto(s)){wait=aiDelay;act=aiAct;return;}
-      if(tt){if(!g.deadline){g.deadline=now+tt;changed=true;}wait=Math.max(0,g.deadline-now);act=aiAct;}
+      if(tt){if(!g.deadline){g.deadline=now+tt;changed=true;}wait=Math.max(0,g.deadline-now);act=()=>applyWeakMove(g,s);}   // isteklo vrijeme: slabiji potez
     };
     switch(g.phase){
       case 'bid':turnOf(g.bidTurn,sp.bid,()=>applyBid(g,g.bidTurn,aiBid(g,g.bidTurn)));break;
+      case 'declChoice':{
+        const autoP=[0,1,2,3].filter(s=>g.declPending[s]&&isAuto(s));
+        if(autoP.length){wait=300;act=()=>autoP.forEach(s=>applyDeclChoice(g,s,aiDeclare(g,s)));break;}
+        if(!g.deadline){g.deadline=now+(tt||30000);changed=true;}
+        wait=Math.max(0,g.deadline-now);
+        act=()=>[0,1,2,3].forEach(s=>{if(g.declPending[s])applyDeclChoice(g,s,[]);});   // isteklo vrijeme: bez zvanja
+        break;}
       case 'declare':
         if(humans.every(s=>g.ready[s])){wait=500;act=()=>startPlay(g);break;}
         if(!g.deadline){g.deadline=now+DECLARE_MS;changed=true;}
@@ -426,6 +434,7 @@ const Online=(function(){
     let ok=false;
     if(a.type==='bid')ok=applyBid(g,s,a.suit||null);
     else if(a.type==='play')ok=!!applyPlay(g,s,a.card);
+    else if(a.type==='decl')ok=applyDeclChoice(g,s,Array.isArray(a.cards)?a.cards:(a.cards?Object.values(a.cards):[]));
     else if(a.type==='ready'&&(g.phase==='declare'||g.phase==='handEnd')&&!g.ready[s]){g.ready[s]=true;ok=true;}
     if(ok)hostChanged();
   }
