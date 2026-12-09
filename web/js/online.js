@@ -33,7 +33,9 @@ const Online=(function(){
   async function connect(){if(!db)db=await NetDB.connect();return db;}
   const seatsOf=m=>[0,1,2,3].map(i=>(m&&m.seats&&m.seats['s'+i])||null);
   const seatOfUid=(m,uid)=>seatsOf(m).findIndex(s=>s&&s.uid===uid);
-  const namesOf=m=>seatsOf(m).map(s=>s?String(s.name||'Igrač').slice(0,16):'Računalo');
+  // Računalni igrači imaju različita imena (po sjedalu), da se zna tko je što zvao
+  const BOT_NAMES=['Ana','Boris','Cvita','Duje'];
+  const namesOf=m=>seatsOf(m).map((s,i)=>s?String(s.name||'Igrač').slice(0,16):BOT_NAMES[i]);
   function randCode(){let c='';for(let i=0;i<5;i++)c+=CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)];return c;}
   function errText(e){
     const m=String(e&&e.message||e);
@@ -221,7 +223,7 @@ const Online=(function(){
       if(s){
         const on=s.uid===R.uid||R.presence[s.uid];
         label=esc(s.name)+(s.uid===m.host?' 👑':'')+(s.uid===R.uid?' <small>(ti)</small>':'')+(on?'':' <small>– nije spojen</small>');
-      }else label='🤖 Računalo<small>dodirni za sjesti</small>';
+      }else label='🤖 '+BOT_NAMES[i]+' <small>(računalo)</small><small>dodirni za sjesti</small>';
       return '<button class="lseat'+(s?'':' free')+(i===my?' me':'')+'" data-m="seat'+i+'">'+label+'<i>'+(teamOf(i)===teamOf(my)?'MI':'VI')+'</i></button>';
     };
     const r=Object.assign({},DEFAULT_RULES,m.rules||{});
