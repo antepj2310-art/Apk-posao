@@ -67,7 +67,6 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
 
 #trick{position:absolute;left:50%;top:47%;width:0;height:0;z-index:2}
-@media (orientation:landscape) and (max-height:560px){#seat2{flex-direction:row;align-items:center}#seat2 .backs i{width:16px;height:23px;margin-left:-11px}#trick{top:55%}#seat1,#seat3{top:45%}#seat0{left:calc(3% + 20px);transform:none}#trick .p0{--x:calc(var(--tcw)*-.55);--y:calc(var(--tch)*.12)}#trick .p2{--x:calc(var(--tcw)*.55);--y:calc(var(--tch)*-.12)}#trick .p1{--x:calc(var(--tcw)*1.6);--y:0px}#trick .p3{--x:calc(var(--tcw)*-1.6);--y:0px}}
 #trick .card{--cw:var(--tcw);--ch:var(--tch);position:absolute;left:0;top:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--r));transition:transform .35s ease-in,opacity .35s ease-in}
 #trick .p0{--x:0px;--y:calc(var(--tch)*.42);--r:-2deg;--fx:0px;--fy:300px}
 #trick .p1{--x:calc(var(--tcw)*.72);--y:0px;--r:4deg;--fx:260px;--fy:0px}
@@ -219,6 +218,36 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 #home .hbtns .row{display:flex;gap:10px}#home .hbtns .row button{flex:1}
 #toast{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);background:rgba(0,0,0,.82);color:#fff;padding:9px 16px;border-radius:12px;font-size:14px;z-index:40;pointer-events:none;opacity:0;transition:opacity .25s;text-align:center;max-width:86%}
 #toast.show{opacity:1}
+
+/* ---------- vodoravno (mobitel položen) ---------- */
+@media (orientation:landscape) and (max-height:560px){
+  #app{max-width:none;display:grid;grid-template-columns:1fr 158px;grid-template-rows:1fr auto;grid-template-areas:"table side" "hand side"}
+  #topbar{grid-area:side;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 8px) 8px 8px;background:rgba(0,0,0,.28)}
+  #btnMenu{order:0;width:100%;height:38px}
+  #trumpInfo{order:1;width:100%;height:44px}
+  #scoreTbl{order:2;width:100%}
+  #scoreBox{order:3;flex:none}
+  #sub{-webkit-line-clamp:3}
+  #table{grid-area:table}
+  #handArea{grid-area:hand;padding:2px 6px calc(env(safe-area-inset-bottom) + 6px);min-height:calc(var(--ch) + 18px)}
+  #hand{padding-top:12px}
+  #table::before{left:1.5%;right:1.5%;top:3%;bottom:2%;border-width:11px;border-radius:40px}
+  #table::after{left:calc(1.5% + 11px);right:calc(1.5% + 11px);top:calc(3% + 11px);bottom:calc(2% + 11px);border-radius:30px}
+  .seat{gap:3px}
+  .tag{font-size:12px;padding:2px 8px 2px 2px}.tag .av{width:26px;height:26px;font-size:13px}
+  .backs i{width:16px;height:23px;margin-left:-11px}
+  #seat2{top:calc(3% + 14px);flex-direction:row;align-items:center}
+  #seat3{left:calc(1.5% + 16px);top:50%}
+  #seat1{right:calc(1.5% + 16px);top:50%}
+  #seat0{bottom:calc(2% + 14px);flex-direction:row;align-items:center}
+  #trick{top:52%}
+  #trick .p0{--x:calc(var(--tcw)*-.55);--y:calc(var(--tch)*.14)}
+  #trick .p2{--x:calc(var(--tcw)*.55);--y:calc(var(--tch)*-.14)}
+  #trick .p1{--x:calc(var(--tcw)*1.65);--y:0px}
+  #trick .p3{--x:calc(var(--tcw)*-1.65);--y:0px}
+  #panel{top:50%;width:min(80%,420px);max-height:92%;overflow:auto;padding:10px 12px}
+  #btnLast{bottom:10px;right:calc(1.5% + 16px)}
+}
 </style>
 </head>
 <body>
@@ -308,8 +337,11 @@ function layout(){
   cw=Math.min(cw,96,(H*0.19)/1.45);cw=Math.max(cw,38);
   const r=document.documentElement.style;
   r.setProperty('--cw',cw.toFixed(1)+'px');r.setProperty('--ch',(cw*1.45).toFixed(1)+'px');
-  const tableH=H-(cw*1.45+30)-60;
-  let tcw=Math.min(cw*0.92,(tableH/(W>H?2.9:2.1))/1.45);tcw=Math.max(tcw,36);
+  const side=W>H&&H<=560;                     // vodoravno: bodovi su sa strane
+  if(side)cw=Math.max(38,Math.min((W-158-30)/(1+7*0.62),(H*0.21)/1.45));
+  r.setProperty('--cw',cw.toFixed(1)+'px');r.setProperty('--ch',(cw*1.45).toFixed(1)+'px');
+  const tableH=H-(cw*1.45+30)-(side?0:60);
+  let tcw=Math.min(cw*(side?1.05:0.92),(tableH/(W>H?2.9:2.1))/1.45);tcw=Math.max(tcw,36);
   r.setProperty('--tcw',tcw.toFixed(1)+'px');r.setProperty('--tch',(tcw*1.45).toFixed(1)+'px');
 }
 function cardHTML(c,cls){
