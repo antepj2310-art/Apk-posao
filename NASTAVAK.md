@@ -1,5 +1,10 @@
 # Nastavak rada – online Belot (stanje 9. 12. 2026.)
 
+## Pravila rada (važno)
+- Radi se **samo s mobitela preko GitHuba** (Claude Code sesija u oblaku).
+- **Ne koristiti službeno računalo ni GS mrežu** – ništa ne spajati na njih i ne predlagati rad na njima.
+- APK se gradi na GitHubu (Actions → Belot-apk) i instalira na mobitel.
+
 ## Gotovo
 - `web/js/engine.js` – pravila i računalni igrači; `index.html` ga sada koristi (nema više dvije kopije pravila).
   Stare spremljene igre (v3) se automatski prebace u novi oblik.
