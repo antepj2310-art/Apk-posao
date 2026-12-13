@@ -64,3 +64,9 @@ U Claude Code sesiji spojenoj na GitHub repozitorij napiši:
 - Imena sjedala, računala (online: oznaka #bot0..3 u stanju), MI/ONI i boje prevode se po jeziku.
 - Kod prvog pokretanja bira se jezik (Hrvatski prvi); kasnije gumb "Jezik" na početnoj i u postavkama.
 - Mađarice su bile isprobane pa uklonjene (korisniku se nisu svidjele).
+
+## Računala čitaju igru (prosinac 2026.)
+- engine.js: `readWeights()` – iz zvanja (tko je zvao / rekao dalje), odbacivanja, otvaranja boja i vučenja aduta
+  procjenjuje tko vjerojatno ima koju kartu; `sampleWorld()` po tome bira moguće rasporede za simulaciju (razina Jako).
+- Mjereno: vlasnik nepoznate karte pogođen u 46,7 % slučajeva umjesto 45,3 %; u bodovima oko +2,5 po paru ruku
+  (unutar mjerne nesigurnosti). Jačina zaključaka: `READ_K=2`.

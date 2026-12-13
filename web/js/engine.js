@@ -366,7 +366,45 @@ function deriveMax(g){
   }
   return mx;
 }
+/* ---------- čitanje protivnika (i partnera) iz zvanja i odigranih karata ----------
+   Ne zna se točno tko što ima, ali se procjenjuje vjerojatnost:
+   – tko je zvao adut, vjerojatno ima dečka/devetku i asa sa strane;
+   – tko je rekao „dalje”, teže ima dečka i devetku te boje;
+   – tko odbacuje iz neke boje, u njoj obično nema asa ni desetke (čuva boju s asom);
+   – tko otvori boju malom kartom, a as te boje još nije izašao, vjerojatno nema asa;
+   – tko vuče adute, vjerojatno ih ima još. */
+let AI_READ=[true,true,true,true];   // za testove: koja mjesta čitaju igru
+let READ_K=2;                        // jačina zaključaka (za testove)
+function readWeights(g,me){
+  const T=g.trump,w=[0,1,2,3].map(()=>({}));
+  if(!T)return w;
+  const mul=(p,c,f)=>{w[p][c]=(w[p][c]||1)*Math.pow(f,READ_K);};
+  const cs=g.callerSeat,mus=isMusCall(g);
+  for(let p=0;p<4;p++){
+    if(p===me)continue;
+    if(p===cs){
+      mul(p,T+'J',mus?1.8:4);mul(p,T+'9',mus?1.4:2.5);
+      for(const r of ['A','10','K','Q','8','7'])mul(p,T+r,mus?1.2:1.6);
+      if(!mus)for(const s of SUITS)if(s!==T)mul(p,s+'A',1.4);
+    }else if(g.bids&&g.bids[p]==='pass'){mul(p,T+'J',0.6);mul(p,T+'9',0.75);}
+    const pd=discardsBy(g,p);
+    for(const s of Object.keys(pd)){
+      const highGiven=g.log.some(e=>e.seat===p&&e.before.length&&e.card[0]===s&&e.before[0][0]!==s&&(rankOf(e.card)==='A'||rankOf(e.card)==='10'));
+      if(!highGiven){mul(p,s+'A',0.35);mul(p,s+'10',0.5);}
+    }
+    let trumpLeads=0;
+    for(const e of g.log){
+      if(e.seat!==p||e.before.length)continue;
+      const s=e.card[0],r=rankOf(e.card);
+      if(s===T){trumpLeads++;continue;}
+      if(r!=='A'&&!g.log.some(x=>x.card===s+'A'&&g.log.indexOf(x)<g.log.indexOf(e)))mul(p,s+'A',0.5);
+    }
+    if(trumpLeads&&teamOf(p)===g.caller)for(const r of TRUMP_ORDER)mul(p,T+r,1.3);
+  }
+  return w;
+}
 function sampleWorld(g,me,mx){
+  const rw=AI_READ[me]?readWeights(g,me):[{},{},{},{}];
   const hands=[[],[],[],[]];hands[me]=g.hands[me].slice();
   const used=new Set(g.played.concat(g.hands[me]));
   for(let p=0;p<4;p++)if(p!==me)for(const c of g.known[p])if(!used.has(c)){hands[p].push(c);used.add(c);}
@@ -380,8 +418,9 @@ function sampleWorld(g,me,mx){
     for(const {c,el} of cards){
       const cand=el.filter(p=>nd[p]>0);
       if(!cand.length){fail=true;break;}
-      let r=Math.random()*sum(cand,p=>nd[p]),pick=cand[0];
-      for(const p of cand){r-=nd[p];if(r<0){pick=p;break;}}
+      const wt=p=>nd[p]*(rw[p][c]||1);
+      let r=Math.random()*sum(cand,wt),pick=cand[0];
+      for(const p of cand){r-=wt(p);if(r<0){pick=p;break;}}
       res[pick].push(c);nd[pick]--;
     }
     if(!fail)return res;
