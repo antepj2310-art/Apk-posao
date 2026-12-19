@@ -129,7 +129,7 @@ function resolveFromPer(per,dealer,T,trumpPriority){
 }
 
 /* ---------- bodovanje dijeljenja ---------- */
-// zvanje vrijedi samo ako par odnese barem jedan štih; inače (štiglja) bodove zvanja upisuje protivnik
+// zvanje i bela vrijede samo ako par odnese barem jedan štih; inače (štiglja) te bodove upisuje protivnik
 function confirmDecl(declPts,tw){
   const d=declPts.slice();
   for(const t of [0,1])if(tw[t]===0&&d[t]){d[1-t]+=d[t];d[t]=0;}
@@ -265,8 +265,9 @@ function finishHand(g){
   const stig=[0,0];
   if(g.opts.stiglja){if(g.tricksWon[0]===8)stig[0]=90;if(g.tricksWon[1]===8)stig[1]=90;}
   const declPts=confirmDecl(g.decl?g.decl.pts:[0,0],g.tricksWon);
-  const sc=scoreHand(g.cardPts,declPts,g.belaPts,stig,g.caller);
-  g.result=Object.assign({},sc,{cardPts:g.cardPts.slice(),declPts,belaPts:g.belaPts.slice(),stig,caller:g.caller,callerSeat:g.callerSeat,trump:g.trump,tricksWon:g.tricksWon.slice()});
+  const belaPts=confirmDecl(g.belaPts,g.tricksWon);
+  const sc=scoreHand(g.cardPts,declPts,belaPts,stig,g.caller);
+  g.result=Object.assign({},sc,{cardPts:g.cardPts.slice(),declPts,belaPts,stig,caller:g.caller,callerSeat:g.callerSeat,trump:g.trump,tricksWon:g.tricksWon.slice()});
   g.scores[0]+=sc.final[0];g.scores[1]+=sc.final[1];
   g.history.push({mi:sc.final[0],vi:sc.final[1],pad:sc.passed?-1:g.caller,caller:g.caller,callerSeat:g.callerSeat,trump:g.trump});
   g.ready=[false,false,false,false];g.deadline=0;
@@ -457,7 +458,7 @@ function simFrom(ctx,hands,firstCard){
 function evalEnd(ctx,st,me,declPts,belaPts){
   const stig=[0,0];
   if(ctx.opts.stiglja){if(st.tw[0]===8)stig[0]=90;if(st.tw[1]===8)stig[1]=90;}
-  const sc=scoreHand(st.pts,confirmDecl(declPts,st.tw),belaPts,stig,ctx.caller);
+  const sc=scoreHand(st.pts,confirmDecl(declPts,st.tw),confirmDecl(belaPts,st.tw),stig,ctx.caller);
   const t=me%2;return sc.final[t]-sc.final[1-t];
 }
 function mcMove(g,me,legal,rule){
@@ -617,7 +618,7 @@ function simBid(g,seat,suit,W){
     const st=simFrom(ctx,hands,null);
     total+=evalEnd(ctx,st,seat,dec.pts,bp);
     const stig=[0,0];if(g.opts.stiglja){if(st.tw[0]===8)stig[0]=90;if(st.tw[1]===8)stig[1]=90;}
-    if(scoreHand(st.pts,confirmDecl(dec.pts,st.tw),bp,stig,ctx.caller).passed)pass++;
+    if(scoreHand(st.pts,confirmDecl(dec.pts,st.tw),confirmDecl(bp,st.tw),stig,ctx.caller).passed)pass++;
   }
   return{avg:total/W,pass:pass/W};
 }

@@ -34,5 +34,6 @@ console.log(`\n${ok} prošlo, ${bad} palo`);
  vm.runInContext(fs.readFileSync(require('path').join(__dirname,'../web/js/engine.js'),'utf8')+';this.F={confirmDecl,scoreHand};',c2);
  const d=c2.F.confirmDecl([0,20],[8,0]);t('štiglja: protivničko zvanje ide nama',d.join('/'),'20/0');
  t('štiglja: ukupno 272',c2.F.scoreHand([162,0],d,[0,0],[90,0],0).final.join('/'),'272/0');
+ t('štiglja: protivnička bela ide nama',c2.F.confirmDecl([0,20],[8,0]).join('/'),'20/0');
  t('zvanje s jednim štihom ostaje',c2.F.confirmDecl([0,20],[7,1]).join('/'),'0/20');
  console.log(`\n${ok} prošlo, ${bad} palo`);}
