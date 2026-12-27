@@ -288,6 +288,7 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 <script src="firebase-config.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/engine.js"></script>
+<script src="js/rating.js"></script>
 <script src="js/net.js"></script>
 <script>
 'use strict';
@@ -615,6 +616,7 @@ function renderHome(){
     (cont?'<button class="gold" data-h="continue">▶ '+t('Nastavi igru')+'<small>'+TEAM_NAMES[0]+' '+G.scores[0]+' : '+G.scores[1]+' '+TEAM_NAMES[1]+' · '+t('igra do {n}',{n:G.opts.limit})+'</small></button>':'')+
     '<button'+(cont?'':' class="gold"')+' data-h="new">'+(cont?t('Nova igra protiv računala'):'▶ '+t('Igraj protiv računala'))+'</button>'+
     '<button data-h="online">🌐 '+t('Igraj online')+'<small>'+t('s prijateljima, kodom sobe')+'</small></button>'+
+    '<button data-h="rank">🏆 '+t('Rang lista')+'<small>'+t('pobjede, porazi i bodovi')+'</small></button>'+
     '<div class="row"><button data-h="rules">📖 '+t('Pravila')+'</button><button data-h="settings">⚙️ '+t('Postavke')+'</button></div>'+
     '<button class="lang" data-h="lang">'+t('Jezik')+' <span class="flag">'+L.flag+'</span></button>'+
     (APP_VER?'<div class="ver">'+t('verzija {v}',{v:'1.'+APP_VER})+'</div>':'')+
@@ -651,6 +653,7 @@ $('#home').addEventListener('click',e=>{
     else{hideHome();startNewMatch();}
   }
   else if(a==='online')Online.showHome();
+  else if(a==='rank')Online.showRanking();
   else if(a==='rules')showRules();
   else if(a==='settings')showSettings();
 });

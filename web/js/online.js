@@ -233,6 +233,7 @@ const Online=(function(){
     const html='<h2>'+t('Soba {c}',{c:'<span class="code">'+R.code+'</span>'})+'</h2>'+
       '<p class="note">'+t('Pošalji kod prijateljima. Dodirni prazno mjesto za promjenu mjesta – partner ti je mjesto gore. Prazna mjesta igra računalo.')+'</p>'+
       '<div class="lgrid"><div class="t">'+box((my+2)%4)+'</div><div class="l">'+box((my+3)%4)+'</div><div class="r">'+box((my+1)%4)+'</div><div class="b">'+box(my)+'</div></div>'+
+      '<p class="note" style="text-align:center">'+(isRankedRoom(m)?'🏆 '+t('Rangirana partija: rezultat se upisuje u rang.'):t('Ova partija se ne broji za rang (broje se samo javne sobe s četiri igrača).'))+'</p>'+
       '<h3>'+t('Pravila')+(host?'':' <small style="color:#666;font-weight:400">('+t('bira domaćin')+')</small>')+'</h3>'+
       '<div class="set"><span>'+t('Javna soba')+'<small>'+t('vidi se u lobbyju; inače se ulazi samo kodom')+'</small></span><input type="checkbox" data-pub'+(m.public?' checked':'')+(host?'':' disabled')+'></div>'+
       '<div class="set"><span>'+t('Igra se do')+'</span>'+sel('limit',[[501,'501'],[701,'701'],[1001,'1001']])+'</div>'+
@@ -285,6 +286,7 @@ const Online=(function(){
     let pub;try{pub=JSON.parse(R.pubStr);}catch(e){return;}
     let hand=[];
     try{const h=JSON.parse(R.handStr||'null');if(h&&h.mid===pub.mid&&h.handNo===pub.handNo)hand=h.hand||[];}catch(e){}
+    if(pub.ranked&&Array.isArray(pub.uids)&&pub.uids[me]===R.uid){if(pub.phase==='matchEnd')rankFinish(pub,me);else rankStart(pub,me);}
     const V=toView(pub,me,hand);
     V.auto=pub.auto?[0,1,2,3].map(i=>pub.auto[(i+me)%4]):[false,false,false,false];
     applyView(V);
@@ -328,7 +330,7 @@ const Online=(function(){
     return h+'<button class="btn ghost" style="color:#0a4f33" data-m="sheet">'+t('Bodovna lista')+'</button></div>';
   }
   function matchEndButtons(){
-    let h='<div class="btns">';
+    let h=rankLine()+'<div class="btns">';
     if(R.meta.host===R.uid)h+='<button class="btn gold" data-m="again">'+t('Nova partija')+'</button><button class="btn" data-m="lobby">'+t('Natrag u čekaonicu')+'</button>';
     else h+='<p class="note" style="text-align:center">'+t('Domaćin može pokrenuti novu partiju.')+'</p>';
     return h+'<button class="btn ghost" style="color:#0a4f33" data-m="sheet">'+t('Bodovna lista')+'</button><button class="btn ghost" style="color:#0a4f33" data-m="leave">'+t('Izađi iz sobe')+'</button></div>';
@@ -434,6 +436,7 @@ const Online=(function(){
   function publish(extra){
     const g=R.host.g;
     const pub=publicOf(g);pub.auto=[0,1,2,3].map(isAuto);
+    if(g.ranked){pub.ranked=true;pub.uids=g.uids;}
     const ps=JSON.stringify(pub);
     const up=Object.assign({state:ps,hostdata:JSON.stringify(g)},extra||{});
     seatsOf(R.meta).forEach((st,s)=>{if(st)up['hands/'+st.uid]=JSON.stringify({mid:g.mid,handNo:g.handNo,hand:(g.hands&&g.hands[s])||[]});});
@@ -501,19 +504,100 @@ const Online=(function(){
   function hostStart(){
     const m=R.meta;
     const g=newMatch(Object.assign({},DEFAULT_RULES,m.rules||{}),namesOf(m));
-    dealHand(g);
+    markRanked(g,m);dealHand(g);
     R.host.g=g;
     hostChanged({'meta/status':'playing'});
   }
   function hostRematch(){
     if(!R.host)return;
     const g=newMatch(Object.assign({},DEFAULT_RULES,R.meta.rules||{}),namesOf(R.meta));
-    dealHand(g);R.host.g=g;UI.resultKey=null;closeModal();hostChanged();
+    markRanked(g,R.meta);dealHand(g);R.host.g=g;UI.resultKey=null;closeModal();hostChanged();
   }
   function hostToLobby(){
     if(!R||!R.host)return;
     R.host.g=null;clearTimeout(R.host.timer);
     db.update('rooms/'+R.code,{'meta/status':'lobby',state:null,hostdata:null,hands:null}).catch(e=>toast(errText(e)));
+  }
+
+  /* ---------------- rang igrača (OpenSkill, js/rating.js) ----------------
+     players/{uid}: {name, mu, sigma, score, wins, losses, started, t, pending?}
+     Svaki igrač sam upisuje svoj zapis. Na početku rangirane partije upiše se kao da je
+     izgubio (started+1) – tko izađe ili ugasi aplikaciju, ostaje mu poraz i prekinuta partija.
+     Na kraju partije zapis se ispravi prema ishodu: pobjeda ili poraz.
+     Prekinute = started − wins − losses (bez partije koja upravo traje). */
+  const PL=uid=>'players/'+uid;
+  const isRankedRoom=m=>!!(m&&m.public)&&seatsOf(m).every(Boolean);
+  function markRanked(g,m){g.ranked=isRankedRoom(m);g.uids=seatsOf(m).map(s=>s?s.uid:null);}
+  function recOut(rec,r,extra){
+    rec=rec||{};
+    return Object.assign({name:PLAYER().slice(0,16),mu:r.mu,sigma:r.sigma,score:Rating.points(r),
+      wins:rec.wins||0,losses:rec.losses||0,started:rec.started||0,t:db.now()},extra);
+  }
+  // mjesta 0,2 su par 0, mjesta 1,3 par 1; unutar para indeks je s>>1
+  const teamsOf=P=>[[P[0],P[2]],[P[1],P[3]]];
+  async function rankStart(pub,me){
+    const r=R;if(r.rankMid===pub.mid)return;r.rankMid=pub.mid;r.rankChange=null;
+    try{
+      const rec=await db.get(PL(db.uid));
+      if(rec&&rec.pending&&rec.pending.mid===pub.mid)return;
+      const pre=await Promise.all(pub.uids.map(u=>u===db.uid?rec:db.get(PL(u)).catch(()=>null)));
+      const P=pre.map(Rating.norm),team=me%2;
+      const lost=Rating.rate(teamsOf(P),1-team)[team][me>>1];
+      await db.set(PL(db.uid),recOut(rec,lost,{started:((rec&&rec.started)||0)+1,
+        pending:{mid:pub.mid,room:r.code,pre:P.map(x=>[x.mu,x.sigma]),t:db.now()}}));
+    }catch(e){console.warn('rang',e);}
+  }
+  async function rankFinish(pub,me){
+    const r=R;if(r.rankDone===pub.mid)return;r.rankDone=pub.mid;
+    try{
+      const rec=await db.get(PL(db.uid));const p=rec&&rec.pending;
+      if(!p||p.mid!==pub.mid)return;
+      const P=p.pre.map(x=>Rating.norm({mu:x[0],sigma:x[1]})),team=me%2;
+      const full=pub.uids.every((u,s)=>!(pub.auto&&pub.auto[s])&&(u===db.uid||r.presence[u]));
+      if(pub.winner==='draw'||!full){
+        await db.set(PL(db.uid),recOut(rec,P[me],{started:Math.max(0,(rec.started||1)-1)}));
+        r.rankChange={none:1};
+      }else{
+        const mine=Rating.rate(teamsOf(P),pub.winner)[team][me>>1],won=pub.winner===team;
+        await db.set(PL(db.uid),recOut(rec,mine,{wins:(rec.wins||0)+(won?1:0),losses:(rec.losses||0)+(won?0:1)}));
+        r.rankChange={from:Rating.points(P[me]),to:Rating.points(mine)};
+      }
+      if(R===r)tick();
+    }catch(e){console.warn('rang',e);}
+  }
+  function rankLine(){
+    const c=R&&R.rankChange;if(!c)return'';
+    if(c.none)return'<p class="note" style="text-align:center">'+t('Partija se ne broji za rang: netko je izašao ili je neriješeno.')+'</p>';
+    const d=c.to-c.from,tr=Rating.tier(c.to);
+    return'<p class="note" style="text-align:center;font-size:15px">🏆 '+t('Rang: {a} → {b} ({d})',{a:c.from,b:'<b>'+c.to+'</b>',d:(d>=0?'+':'')+d})+' · '+tr.icon+' '+t(tr.name)+'</p>';
+  }
+  const statsOf=rec=>{rec=rec||{};const w=rec.wins||0,l=rec.losses||0,s=rec.started||0;
+    return{w,l,ab:Math.max(0,s-w-l-(rec.pending?1:0)),games:w+l,pts:Rating.points(rec)};};
+  async function showRanking(){
+    if(!NetDB.available()){toast(t('Online igra još nije podešena.'));return;}
+    busy(t('Rang lista'));
+    let rec=null,top=[];
+    try{await connect();[rec,top]=await Promise.all([db.get(PL(db.uid)),db.top('players','score',200)]);}
+    catch(e){closeModal();toast(errText(e),3000);return;}
+    const me=statsOf(rec),tr=Rating.tier(me.pts),Q=Rating.QUALIFY;
+    const cell=(n,l)=>'<div style="flex:1;text-align:center"><div style="font-size:20px;font-weight:700">'+n+'</div><div style="font-size:12px;color:#666">'+l+'</div></div>';
+    let h='<h2>🏆 '+t('Rang lista')+'</h2>'+
+      '<div style="border:1px solid #ddd;border-radius:12px;padding:12px;margin-bottom:12px">'+
+      '<div style="text-align:center;font-size:13px;color:#666">'+t('Tvoj rang')+'</div>'+
+      '<div style="text-align:center;font-size:26px;font-weight:700">'+tr.icon+' '+me.pts+' <span style="font-size:16px;font-weight:500">'+t(tr.name)+'</span></div>'+
+      '<div style="display:flex;gap:6px;margin-top:8px">'+cell(me.games,t('Partije'))+cell(me.w,t('Pobjede'))+cell(me.l,t('Porazi'))+cell(me.ab,t('Prekinute'))+'</div>'+
+      (me.games<Q?'<p class="note" style="text-align:center;margin:8px 0 0">'+t('Kvalifikacija: još {n} partija do rang liste.',{n:Q-me.games})+'</p>':'')+'</div>';
+    const list=top.filter(p=>(p.wins||0)+(p.losses||0)>=Q).slice(0,50);
+    if(!list.length)h+='<p class="note" style="text-align:center">'+t('Još nitko nije na rang listi.')+'</p>';
+    else{
+      h+='<table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="color:#666;font-size:12px"><th>#</th><th style="text-align:left">'+t('Igrač')+'</th><th>'+t('Bodovi')+'</th><th>'+t('P')+'</th><th>'+t('I')+'</th><th>'+t('Pr')+'</th></tr>';
+      list.forEach((p,i)=>{const s=statsOf(p),ti=Rating.tier(s.pts);
+        h+='<tr style="border-top:1px solid #eee'+(p.id===db.uid?';background:#fff6d6':'')+'"><td style="text-align:center">'+(i+1)+'</td><td>'+ti.icon+' '+esc(String(p.name||t('Igrač')).slice(0,16))+'</td><td style="text-align:center;font-weight:700">'+s.pts+'</td><td style="text-align:center">'+s.w+'</td><td style="text-align:center">'+s.l+'</td><td style="text-align:center">'+s.ab+'</td></tr>';});
+      h+='</table><p class="note" style="font-size:12px">'+t('P = pobjede, I = izgubljene, Pr = prekinute')+'</p>';
+    }
+    h+='<p class="note" style="font-size:12px">'+t('Na listu se ulazi nakon {n} rangiranih partija u javnim sobama s četiri igrača. Prekinuta partija računa se kao poraz.',{n:Q})+'</p>'+
+      '<div class="btns"><button class="btn" data-m="close">'+t('Zatvori')+'</button></div>';
+    openModal(h,()=>closeModal(),true,'rank');
   }
 
   // nakon ponovnog otvaranja aplikacije vrati se u sobu
@@ -530,7 +614,7 @@ const Online=(function(){
 
   const API={tick:netTick,send,statusLine,showMenu,onButton,handEndButtons,matchEndButtons,
     now:()=>db?db.now():Date.now(),
-    resultKey:()=>(G.ready||[]).map(x=>x?1:0).join('')+(G.auto||[]).map(x=>x?1:0).join('')};
+    resultKey:()=>(G.ready||[]).map(x=>x?1:0).join('')+(G.auto||[]).map(x=>x?1:0).join('')+(R&&R.rankChange?JSON.stringify(R.rankChange):'')};
   resume();
-  return{showHome,leave:()=>leave(true),_state:()=>R};
+  return{showHome,showRanking,leave:()=>leave(true),_state:()=>R,_kick:()=>{if(R&&R.host)hostChanged();}};
 })();

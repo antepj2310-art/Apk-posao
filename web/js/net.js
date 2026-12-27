@@ -57,9 +57,11 @@ const NetDB=(function(){
       }
     }
     async get(p){return copy(this._at(this._root(),p));}
-    async set(p,v){this._apply([[p,v]]);}
-    async update(p,obj){this._apply(Object.keys(obj).map(k=>[p+'/'+k,obj[k]]));}
-    async remove(p){this._apply([[p,null]]);}
+    // više kartica piše u isti localStorage: zaključavanje sprječava da jedna pregazi drugu
+    _lock(fn){return typeof navigator!=='undefined'&&navigator.locks?navigator.locks.request('belot-localdb',()=>{fn();}):Promise.resolve(fn());}
+    set(p,v){return this._lock(()=>this._apply([[p,v]]));}
+    update(p,obj){return this._lock(()=>this._apply(Object.keys(obj).map(k=>[p+'/'+k,obj[k]])));}
+    remove(p){return this._lock(()=>this._apply([[p,null]]));}
     push(p,v){const k=pushKey();this._apply([[p+'/'+k,v]]);return k;}
     on(p,cb){
       const l={path:p,cb,last:undefined};this.ls.push(l);
@@ -70,7 +72,8 @@ const NetDB=(function(){
       const seen=new Set();
       return this.on(p,v=>{if(!v)return;for(const k of Object.keys(v).sort())if(!seen.has(k)){seen.add(k);cb(k,v[k]);}});
     }
-    presence(p,v){this.gone.push(p);const x=typeof v==='function'?v():v;if(x!=null)this._apply([[p,x]]);return()=>{this.gone=this.gone.filter(y=>y!==p);};}
+    async top(p,child,n){const v=this._at(this._root(),p)||{};return Object.keys(v).map(k=>Object.assign({id:k},v[k])).sort((a,b)=>(b[child]||0)-(a[child]||0)).slice(0,n);}
+    presence(p,v){this.gone.push(p);const x=typeof v==='function'?v():v;if(x!=null)this._lock(()=>this._apply([[p,x]]));return()=>{this.gone=this.gone.filter(y=>y!==p);};}
   }
 
   /* ---------------- Firebase ---------------- */
@@ -105,6 +108,7 @@ const NetDB=(function(){
     remove(p){return this.ref(p).remove();}
     push(p,v){const r=this.ref(p).push();r.set(v);return r.key;}
     on(p,cb){const r=this.ref(p),f=s=>cb(s.val());r.on('value',f,()=>cb(null));return()=>r.off('value',f);}
+    async top(p,child,n){const s=await this.ref(p).orderByChild(child).limitToLast(n).get();const out=[];s.forEach(c=>{out.push(Object.assign({id:c.key},c.val()));});return out.reverse();}
     onChildAdded(p,cb){const r=this.ref(p),f=s=>cb(s.key,s.val());r.on('child_added',f);return()=>r.off('child_added',f);}
     // prisutnost: zapis koji server sam briše kad se veza prekine (i obnovi se nakon ponovnog spajanja)
     presence(p,v){

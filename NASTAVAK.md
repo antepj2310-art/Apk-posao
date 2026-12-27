@@ -70,3 +70,15 @@ U Claude Code sesiji spojenoj na GitHub repozitorij napiši:
   procjenjuje tko vjerojatno ima koju kartu; `sampleWorld()` po tome bira moguće rasporede za simulaciju (razina Jako).
 - Mjereno: vlasnik nepoznate karte pogođen u 46,7 % slučajeva umjesto 45,3 %; u bodovima oko +2,5 po paru ruku
   (unutar mjerne nesigurnosti). Jačina zaključaka: `READ_K=2`.
+
+## Rang igrača – OpenSkill (prosinac 2026.)
+- web/js/rating.js: OpenSkill (Weng–Lin, Plackett–Luce) za dva para; rezultati se poklapaju s bibliotekom
+  openskill 5.2.0 (tests/rang_test.js). Bodovi = 1000 + 40·(mu − 3·sigma). Rangovi: Bronca <1450, Srebro, Zlato 1650,
+  Platina 1800, Majstor bele 1950 (pragovi iz simulacije: ~5 % Majstora nakon 100 partija).
+- Baza: players/{uid} = {name, mu, sigma, score, wins, losses, started, t, pending?}. Svaki igrač piše samo svoj zapis.
+  Na početku rangirane partije upiše se poraz i started+1 (pending); na kraju se ispravi na pobjedu/poraz.
+  Tko izađe ili ugasi aplikaciju, ostaje mu poraz → prekinute = started − wins − losses.
+  Ako netko izađe (ili je neriješeno), ostalima se partija ne broji (vraća se stanje prije).
+- Rangirane su samo javne sobe sa sva 4 igrača. Rang lista: gumb 🏆 na početnoj (top 50, ulazi se nakon 10 partija).
+- database.rules.json: novi čvor players (ograničen skok bodova po zapisu). TREBA OBJAVITI u Firebase konzoli.
+- Bez Cloud Functions igrač može lažirati svoj zapis (ograničeno pravilima) – prava zaštita traži plan Blaze.
