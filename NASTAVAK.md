@@ -82,3 +82,10 @@ U Claude Code sesiji spojenoj na GitHub repozitorij napiši:
 - Rangirane su samo javne sobe sa sva 4 igrača. Rang lista: gumb 🏆 na početnoj (top 50, ulazi se nakon 10 partija).
 - database.rules.json: novi čvor players (ograničen skok bodova po zapisu). TREBA OBJAVITI u Firebase konzoli.
 - Bez Cloud Functions igrač može lažirati svoj zapis (ograničeno pravilima) – prava zaštita traži plan Blaze.
+
+## Računi – prijava e-mailom (prosinac 2026.)
+- Firebase Auth Email/Password uključen. Registracija = linkWithCredential na anonimni račun (isti uid → rang ostaje).
+- Rang lista: blok računa (Sačuvaj rang / Prijavi se / Odjava / Obriši račun), zaboravljena lozinka (Firebase šalje e-mail).
+- Jedinstvena imena: names/{ključ} = uid; players/{uid}.reg = ključ. Na rang listu ulaze samo prijavljeni igrači.
+- Brisanje računa (traži Google Play): briše names, players i Firebase korisnika (uz potvrdu lozinkom).
+- database.rules.json: čvor names + players.reg; TREBA PONOVNO OBJAVITI pravila.

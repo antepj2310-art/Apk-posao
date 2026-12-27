@@ -31,6 +31,27 @@ const NetDB=(function(){
       window.addEventListener('pagehide',()=>{for(const p of this.gone)this._apply([[p,null]]);});
     }
     async init(){return this;}
+    // računi za test: e-mail → {pass, uid} u localStorage
+    _accts(){try{return JSON.parse(localStorage.getItem('belot.localaccts')||'{}');}catch(e){return{};}}
+    _err(code){const e=new Error(code);e.code=code;return e;}
+    _setUid(u){this.uid=u;sessionStorage.setItem('belot.local.uid',u);}
+    get acct(){const e=sessionStorage.getItem('belot.local.acct');return e?{email:e}:null;}
+    async register(email,pass){
+      const A=this._accts();email=String(email).trim().toLowerCase();
+      if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))throw this._err('auth/invalid-email');
+      if(A[email])throw this._err('auth/email-already-in-use');
+      if(String(pass).length<6)throw this._err('auth/weak-password');
+      A[email]={pass,uid:this.uid};localStorage.setItem('belot.localaccts',JSON.stringify(A));sessionStorage.setItem('belot.local.acct',email);
+    }
+    async login(email,pass){
+      const A=this._accts();email=String(email).trim().toLowerCase();const a=A[email];
+      if(!a||a.pass!==pass)throw this._err('auth/invalid-credential');
+      this._setUid(a.uid);sessionStorage.setItem('belot.local.acct',email);
+    }
+    async logout(){sessionStorage.removeItem('belot.local.acct');this._setUid('u'+Math.random().toString(36).slice(2,10));}
+    async resetPassword(email){if(!this._accts()[String(email).trim().toLowerCase()])throw this._err('auth/user-not-found');}
+    async reauth(pass){const a=this._accts()[this.acct&&this.acct.email];if(!a||a.pass!==pass)throw this._err('auth/invalid-credential');}
+    async deleteUser(){const A=this._accts();delete A[this.acct&&this.acct.email];localStorage.setItem('belot.localaccts',JSON.stringify(A));await this.logout();}
     now(){return Date.now();}
     _root(){try{return JSON.parse(localStorage.getItem(this.key)||'{}')||{};}catch(e){return{};}}
     _at(root,p){let o=root;for(const k of parts(p)){if(o===null||typeof o!=='object'||!(k in o))return null;o=o[k];}return o===undefined?null:o;}
@@ -93,7 +114,9 @@ const NetDB=(function(){
       await loadScript(SDK+'firebase-database-compat.js');
       const fb=window.firebase;
       if(!fb.apps.length)fb.initializeApp(this.cfg);
-      const auth=fb.auth();
+      const auth=fb.auth();this.auth=auth;
+      try{auth.languageCode=(typeof langCode==='function'?langCode():'hr');}catch(e){}
+      await new Promise(ok=>{const off=auth.onAuthStateChanged(()=>{off();ok();});});
       if(!auth.currentUser)await auth.signInAnonymously();
       this.uid=auth.currentUser.uid;
       this.db=fb.database();
@@ -102,6 +125,15 @@ const NetDB=(function(){
     }
     now(){return Date.now()+this.offset;}
     ref(p){return this.db.ref(p);}
+    // pravi račun (e-mail i lozinka); anonimni račun se pretvara u pravi, pa uid i rang ostaju
+    get acct(){const u=this.auth.currentUser;return u&&!u.isAnonymous?{email:u.email}:null;}
+    _cred(email,pass){return window.firebase.auth.EmailAuthProvider.credential(String(email).trim(),pass);}
+    async register(email,pass){await this.auth.currentUser.linkWithCredential(this._cred(email,pass));this.uid=this.auth.currentUser.uid;}
+    async login(email,pass){await this.auth.signInWithEmailAndPassword(String(email).trim(),pass);this.uid=this.auth.currentUser.uid;}
+    async logout(){await this.auth.signOut();await this.auth.signInAnonymously();this.uid=this.auth.currentUser.uid;}
+    resetPassword(email){return this.auth.sendPasswordResetEmail(String(email).trim());}
+    reauth(pass){const u=this.auth.currentUser;return u.reauthenticateWithCredential(this._cred(u.email,pass));}
+    async deleteUser(){await this.auth.currentUser.delete();await this.auth.signInAnonymously();this.uid=this.auth.currentUser.uid;}
     async get(p){return(await this.ref(p).get()).val();}
     set(p,v){return this.ref(p).set(v);}
     update(p,obj){return this.ref(p).update(obj);}
