@@ -24,7 +24,7 @@ const Online=(function(){
   const getName=()=>store().getItem('belot.name')||'';
   const setName=n=>store().setItem('belot.name',n);
   const getReg=()=>store().getItem('belot.reg')||'';      // ime prijavljenog igrača (prazno = nije prijavljen)
-  const setReg=n=>{if(n){store().setItem('belot.reg',n);setName(n);}else store().removeItem('belot.reg');};
+  const setReg=n=>{if(n){store().setItem('belot.reg',n);setName(n);}else store().removeItem('belot.reg');if(UI.home&&typeof renderHome==='function')renderHome();};
   const saveRoom=c=>{if(c)store().setItem('belot.room',c);else store().removeItem('belot.room');};
   const clean=o=>JSON.parse(JSON.stringify(o));
 
@@ -579,6 +579,31 @@ const Online=(function(){
   }
   const statsOf=rec=>{rec=rec||{};const w=rec.wins||0,l=rec.losses||0,s=rec.started||0;
     return{w,l,ab:Math.max(0,s-w-l-(rec.pending?1:0)),games:w+l,pts:Rating.points(rec)};};
+  function statsCard(rec){
+    const me=statsOf(rec),tr=Rating.tier(me.pts),Q=Rating.QUALIFY;
+    const cell=(n,l)=>'<div style="flex:1;text-align:center"><div style="font-size:20px;font-weight:700">'+n+'</div><div style="font-size:12px;color:#666">'+l+'</div></div>';
+    return '<div style="border:1px solid #ddd;border-radius:12px;padding:12px;margin-bottom:12px">'+
+      '<div style="text-align:center;font-size:13px;color:#666">'+t('Tvoj rang')+'</div>'+
+      '<div style="text-align:center;font-size:26px;font-weight:700">'+tr.icon+' '+me.pts+' <span style="font-size:16px;font-weight:500">'+t(tr.name)+'</span></div>'+
+      '<div style="display:flex;gap:6px;margin-top:8px">'+cell(me.games,t('Partije'))+cell(me.w,t('Pobjede'))+cell(me.l,t('Porazi'))+cell(me.ab,t('Prekinute'))+'</div>'+
+      (me.games<Q?'<p class="note" style="text-align:center;margin:8px 0 0">'+t('Kvalifikacija: još {n} partija do rang liste.',{n:Q-me.games})+'</p>':'')+'</div>';
+  }
+  // profil: ikona u kutu početne stranice – prijava, račun i vlastita statistika
+  async function showProfile(){
+    if(!NetDB.available()){toast(t('Online igra još nije podešena.'));return;}
+    busy('👤 '+t('Profil'));
+    let rec=null;
+    try{await connect();rec=await db.get(PL(db.uid));}catch(e){closeModal();toast(errText(e),3000);return;}
+    if(db.acct&&!getReg())setReg((rec&&rec.name)||getName());else if(!db.acct&&getReg())setReg('');
+    if(typeof renderHome==='function'&&UI.home)renderHome();
+    let h='<h2>👤 '+t('Profil')+'</h2>'+acctBlock(rec)+statsCard(rec)+
+      '<div class="btns"><button class="btn" data-m="close">'+t('Zatvori')+'</button></div>';
+    openModal(h,a=>{
+      if(a==='close')closeModal();
+      else if(a==='register'||a==='login'||a==='delete')showAuth(a);
+      else if(a==='logout')doLogout();
+    },true,'profile');
+  }
   async function showRanking(){
     if(!NetDB.available()){toast(t('Online igra još nije podešena.'));return;}
     busy(t('Rang lista'));
@@ -586,15 +611,9 @@ const Online=(function(){
     try{await connect();[rec,top]=await Promise.all([db.get(PL(db.uid)),db.top('players','score',200)]);}
     catch(e){closeModal();toast(errText(e),3000);return;}
     if(db.acct&&!getReg())setReg((rec&&rec.name)||getName());else if(!db.acct&&getReg())setReg('');
-    const me=statsOf(rec),tr=Rating.tier(me.pts),Q=Rating.QUALIFY;
-    const cell=(n,l)=>'<div style="flex:1;text-align:center"><div style="font-size:20px;font-weight:700">'+n+'</div><div style="font-size:12px;color:#666">'+l+'</div></div>';
-    let h='<h2>🏆 '+t('Rang lista')+'</h2>'+
-      '<div style="border:1px solid #ddd;border-radius:12px;padding:12px;margin-bottom:12px">'+
-      '<div style="text-align:center;font-size:13px;color:#666">'+t('Tvoj rang')+'</div>'+
-      '<div style="text-align:center;font-size:26px;font-weight:700">'+tr.icon+' '+me.pts+' <span style="font-size:16px;font-weight:500">'+t(tr.name)+'</span></div>'+
-      '<div style="display:flex;gap:6px;margin-top:8px">'+cell(me.games,t('Partije'))+cell(me.w,t('Pobjede'))+cell(me.l,t('Porazi'))+cell(me.ab,t('Prekinute'))+'</div>'+
-      (me.games<Q?'<p class="note" style="text-align:center;margin:8px 0 0">'+t('Kvalifikacija: još {n} partija do rang liste.',{n:Q-me.games})+'</p>':'')+'</div>';
-    h+=acctBlock(rec);
+    const Q=Rating.QUALIFY;
+    let h='<h2>🏆 '+t('Rang lista')+'</h2>'+statsCard(rec);
+    if(!db.acct)h+='<p class="note" style="text-align:center;margin-top:-4px">'+t('Na rang listu ulaze prijavljeni igrači – prijavi se preko ikone profila u gornjem desnom kutu početne stranice.')+'</p>';
     const list=top.filter(p=>p.reg&&(p.wins||0)+(p.losses||0)>=Q).slice(0,50);
     if(!list.length)h+='<p class="note" style="text-align:center">'+t('Još nitko nije na rang listi.')+'</p>';
     else{
@@ -605,11 +624,7 @@ const Online=(function(){
     }
     h+='<p class="note" style="font-size:12px">'+t('Na listu ulaze prijavljeni igrači nakon {n} rangiranih partija u javnim sobama s četiri igrača. Prekinuta partija računa se kao poraz.',{n:Q})+'</p>'+
       '<div class="btns"><button class="btn" data-m="close">'+t('Zatvori')+'</button></div>';
-    openModal(h,a=>{
-      if(a==='close')closeModal();
-      else if(a==='register'||a==='login'||a==='delete')showAuth(a);
-      else if(a==='logout')doLogout();
-    },true,'rank');
+    openModal(h,()=>closeModal(),true,'rank');
   }
 
   /* ---------------- računi: prijava e-mailom ----------------
@@ -658,7 +673,7 @@ const Online=(function(){
     openModal(h,a=>{
       const v=id=>{const el=$('#'+id);return el?el.value:'';};
       const cur={name:v('auName'),mail:v('auMail')},pass=v('auPass');
-      if(a==='back')showRanking();
+      if(a==='back')showProfile();
       else if(a==='reset')showAuth('reset',null,cur);
       else if(a==='ok'){
         const run={register:()=>doRegister(cur.name,cur.mail,pass),login:()=>doLogin(cur.mail,pass),reset:()=>doReset(cur.mail),delete:()=>doDelete(pass)}[mode];
@@ -682,14 +697,14 @@ const Online=(function(){
     const out=Object.assign({},base,{name,reg:key,score:Rating.points(base),t:db.now()});
     await db.set(PL(uid),out);
     setReg(name);
-    toast(t('Račun je napravljen – rang je sačuvan.'),3000);showRanking();
+    toast(t('Račun je napravljen – rang je sačuvan.'),3000);showProfile();
   }
   async function doLogin(mail,pass){
     await connect();
     await db.login(mail,pass);
     const rec=await db.get(PL(db.uid));
     setReg((rec&&rec.name)||getName()||t('Igrač'));
-    toast(t('Prijavljen si.'));showRanking();
+    toast(t('Prijavljen si.'));showProfile();
   }
   async function doReset(mail){
     await connect();await db.resetPassword(mail);
@@ -698,7 +713,7 @@ const Online=(function(){
   async function doLogout(){
     if(R){toast(t('Najprije izađi iz sobe.'));return;}
     busy(t('Odjava'));
-    try{await db.logout();setReg('');toast(t('Odjavljen si.'));showRanking();}catch(e){closeModal();toast(authErr(e),3000);}
+    try{await db.logout();setReg('');toast(t('Odjavljen si.'));showProfile();}catch(e){closeModal();toast(authErr(e),3000);}
   }
   async function doDelete(pass){
     await db.reauth(pass);
@@ -707,7 +722,7 @@ const Online=(function(){
     await db.remove(PL(uid)).catch(()=>{});
     await db.deleteUser();
     setReg('');
-    closeModal();toast(t('Račun je obrisan.'),3000);
+    toast(t('Račun je obrisan.'),3000);showProfile();
   }
 
   // nakon ponovnog otvaranja aplikacije vrati se u sobu
@@ -726,5 +741,6 @@ const Online=(function(){
     now:()=>db?db.now():Date.now(),
     resultKey:()=>(G.ready||[]).map(x=>x?1:0).join('')+(G.auto||[]).map(x=>x?1:0).join('')+(R&&R.rankChange?JSON.stringify(R.rankChange):'')};
   resume();
-  return{showHome,showRanking,leave:()=>leave(true),_state:()=>R,_kick:()=>{if(R&&R.host)hostChanged();}};
+  setTimeout(()=>{if(UI.home&&typeof renderHome==='function')renderHome();},0);
+  return{showHome,showRanking,showProfile,regName:()=>getReg(),leave:()=>leave(true),_state:()=>R,_kick:()=>{if(R&&R.host)hostChanged();}};
 })();

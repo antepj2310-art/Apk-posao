@@ -206,6 +206,9 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 /* početna stranica */
 #home{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#1f7a4e 0%,#0f4a2f 60%,#06281a 100%);padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);overflow:auto}
 #home[hidden]{display:none}
+#profileBtn{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.35);z-index:2}
+#profileBtn.on{background:var(--gold);color:#222;border-color:var(--gold)}
+#profileBtn svg{width:26px;height:26px;fill:currentColor}
 #home .hwrap{width:min(100%,380px);text-align:center}
 #home .hcards{position:relative;height:150px;margin:0 auto 6px;width:220px}
 #home .hcards img{position:absolute;left:50%;bottom:0;width:86px;border-radius:7px;box-shadow:0 4px 14px rgba(0,0,0,.5);transform-origin:50% 120%}
@@ -276,6 +279,7 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
   <div id="handArea"><div id="hand"></div></div>
 </div>
 <div id="home" hidden>
+  <button id="profileBtn" data-h="profile" aria-label="Profil"></button>
   <div class="hwrap">
     <div class="hcards" id="homeFan"><img src="cards/SA.webp" alt="" style="transform:translateX(-50%) rotate(-24deg)"><img src="cards/DK.webp" alt="" style="transform:translateX(-50%) rotate(-12deg)"><img src="cards/CQ.webp" alt="" style="transform:translateX(-50%) rotate(0deg)"><img src="cards/HJ.webp" alt="" style="transform:translateX(-50%) rotate(12deg)"><img src="cards/S10.webp" alt="" style="transform:translateX(-50%) rotate(24deg)"></div>
     <h1>BELOT</h1>
@@ -611,6 +615,9 @@ function collectNow(){
 function soloInProgress(){return G&&!NET&&G.phase!=='matchEnd'&&(G.handNo>1||G.history.length>0||G.trickNo>0||G.phase!=='bid'||G.bids.some(b=>b));}
 function renderHome(){
   const cont=soloInProgress();
+  const pb=$('#profileBtn'),reg=typeof Online!=='undefined'&&Online.regName?Online.regName():'';
+  if(pb){pb.classList.toggle('on',!!reg);pb.setAttribute('aria-label',t('Profil'));
+    pb.innerHTML=reg?esc(reg.trim().charAt(0).toUpperCase()):'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.6-4.6 4.2-7.4 8.5-7.4s7.9 2.8 8.5 7.4z"/></svg>';}
   const L=LANGS.find(l=>l.code===langCode());
   $('#homeBtns').innerHTML=
     (cont?'<button class="gold" data-h="continue">▶ '+t('Nastavi igru')+'<small>'+TEAM_NAMES[0]+' '+G.scores[0]+' : '+G.scores[1]+' '+TEAM_NAMES[1]+' · '+t('igra do {n}',{n:G.opts.limit})+'</small></button>':'')+
@@ -654,6 +661,7 @@ $('#home').addEventListener('click',e=>{
   }
   else if(a==='online')Online.showHome();
   else if(a==='rank')Online.showRanking();
+  else if(a==='profile')Online.showProfile();
   else if(a==='rules')showRules();
   else if(a==='settings')showSettings();
 });

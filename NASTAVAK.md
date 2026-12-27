@@ -85,7 +85,7 @@ U Claude Code sesiji spojenoj na GitHub repozitorij napiši:
 
 ## Računi – prijava e-mailom (prosinac 2026.)
 - Firebase Auth Email/Password uključen. Registracija = linkWithCredential na anonimni račun (isti uid → rang ostaje).
-- Rang lista: blok računa (Sačuvaj rang / Prijavi se / Odjava / Obriši račun), zaboravljena lozinka (Firebase šalje e-mail).
+- Profil (ikona gore desno na početnoj): Sačuvaj rang / Prijavi se / Odjava / Obriši račun + vlastita statistika, zaboravljena lozinka (Firebase šalje e-mail).
 - Jedinstvena imena: names/{ključ} = uid; players/{uid}.reg = ključ. Na rang listu ulaze samo prijavljeni igrači.
 - Brisanje računa (traži Google Play): briše names, players i Firebase korisnika (uz potvrdu lozinkom).
 - database.rules.json: čvor names + players.reg; TREBA PONOVNO OBJAVITI pravila.
