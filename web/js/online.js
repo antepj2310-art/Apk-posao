@@ -541,7 +541,8 @@ const Online=(function(){
       const rec=await db.get(PL(db.uid));
       if(rec&&rec.pending&&rec.pending.mid===pub.mid)return;
       const pre=await Promise.all(pub.uids.map(u=>u===db.uid?rec:db.get(PL(u)).catch(()=>null)));
-      const P=pre.map(Rating.norm),team=me%2;
+      // tko je već upisao početak ove partije, za njega se uzima stanje prije nje
+      const P=pre.map((x,s)=>x&&x.pending&&x.pending.mid===pub.mid&&Array.isArray(x.pending.pre)&&x.pending.pre[s]?Rating.norm({mu:x.pending.pre[s][0],sigma:x.pending.pre[s][1]}):Rating.norm(x)),team=me%2;
       const lost=Rating.rate(teamsOf(P),1-team)[team][me>>1];
       await db.set(PL(db.uid),recOut(rec,lost,{started:((rec&&rec.started)||0)+1,
         pending:{mid:pub.mid,room:r.code,pre:P.map(x=>[x.mu,x.sigma]),t:db.now()}}));
