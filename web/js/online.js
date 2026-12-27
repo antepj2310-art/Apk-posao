@@ -647,14 +647,14 @@ const Online=(function(){
       '<div class="row2" style="margin-top:8px"><button class="btn ghost" style="color:#0a4f33" data-m="logout">'+t('Odjava')+'</button><button class="btn ghost" style="color:#a33" data-m="delete">'+t('Obriši račun')+'</button></div></div>';
     return '<div style="border:1px solid #e6c34a;background:#fff8e0;border-radius:12px;padding:10px;margin-bottom:12px;text-align:center">'+
       '<div style="font-size:14px">'+t('Rang je zasad spremljen samo na ovom uređaju. Sačuvaj ga računom da ga ne izgubiš i da uđeš na rang listu.')+'</div>'+
-      '<div class="row2" style="margin-top:8px"><button class="btn gold" data-m="register">'+t('Sačuvaj rang')+'</button><button class="btn" data-m="login">'+t('Prijavi se')+'</button></div></div>';
+      '<div class="row2" style="margin-top:8px"><button class="btn gold" data-m="register">'+t('Registracija')+'</button><button class="btn" data-m="login">'+t('Prijavi se')+'</button></div></div>';
   }
   function showAuth(mode,msg,vals){
     if(R){toast(t('Najprije izađi iz sobe.'));return;}
     vals=vals||{};
     const fld=(id,label,type,val,extra)=>'<label class="fld">'+label+'<input id="'+id+'" type="'+type+'" value="'+esc(val||'')+'" '+(extra||'')+'></label>';
     let h='';
-    if(mode==='register')h='<h2>'+t('Sačuvaj rang')+'</h2><p class="note">'+t('Napravi račun: rang, pobjede i porazi ostaju, a na drugom mobitelu se samo prijaviš.')+'</p>'+
+    if(mode==='register')h='<h2>'+t('Registracija')+'</h2><p class="note">'+t('Napravi račun: rang, pobjede i porazi ostaju, a na drugom mobitelu se samo prijaviš.')+'</p>'+
       fld('auName',t('Ime na rang listi'),'text',vals.name!=null?vals.name:getName(),'maxlength="16" autocomplete="nickname"')+
       fld('auMail',t('E-mail'),'email',vals.mail,'autocomplete="email" autocapitalize="off"')+
       fld('auPass',t('Lozinka (barem 6 znakova)'),'password','','autocomplete="new-password"');
