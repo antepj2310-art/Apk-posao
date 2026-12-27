@@ -89,3 +89,9 @@ U Claude Code sesiji spojenoj na GitHub repozitorij napiši:
 - Jedinstvena imena: names/{ključ} = uid; players/{uid}.reg = ključ. Na rang listu ulaze samo prijavljeni igrači.
 - Brisanje računa (traži Google Play): briše names, players i Firebase korisnika (uz potvrdu lozinkom).
 - database.rules.json: čvor names + players.reg; TREBA PONOVNO OBJAVITI pravila.
+
+## Zlatnici (besplatni)
+- wallet/{uid}: coins, dayNo (lokalni dan), streak, adWin, adCount. Kartica 🪙 gore lijevo na početnoj.
+- Dobrodošlica 200 + dnevni bonus 50/60/70/80/90/100/150 (niz dana zaredom), reklama +50, najviše 5 u 24 h.
+- Android: AdMob rewarded preko JS mosta BelotAds.show() -> window.onAdReward(ok,razlog). Zasad TESTNI ID-jevi u android/app/build.gradle.
+- Pravila baze ograničavaju svaki upis (čvor wallet). Trošenje zlatnika (ulozi) još nije napravljeno.

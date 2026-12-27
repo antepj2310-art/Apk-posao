@@ -62,6 +62,13 @@
         ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.val() === auth.uid && (!newData.exists() || newData.val() === auth.uid)))",
         ".validate": "newData.isString() && $key.length <= 16"
       }
+    },
+    "wallet": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['coins','dayNo','streak','adWin','adCount']) && newData.child('coins').isNumber() && newData.child('dayNo').isNumber() && newData.child('streak').isNumber() && newData.child('adWin').isNumber() && newData.child('adCount').isNumber() && newData.child('coins').val() >= 0 && newData.child('streak').val() >= 1 && newData.child('dayNo').val() <= now / 86400000 + 1 && (!data.exists() ? (newData.child('coins').val() <= 250 && newData.child('streak').val() == 1 && newData.child('adWin').val() == 0 && newData.child('adCount').val() == 0) : ((newData.child('dayNo').val() > data.child('dayNo').val() && newData.child('coins').val() <= data.child('coins').val() + 150 && (newData.child('streak').val() == 1 || newData.child('streak').val() == data.child('streak').val() + 1) && newData.child('adWin').val() == data.child('adWin').val() && newData.child('adCount').val() == data.child('adCount').val()) || (newData.child('dayNo').val() == data.child('dayNo').val() && newData.child('streak').val() == data.child('streak').val() && newData.child('coins').val() <= data.child('coins').val() + 50 && ((newData.child('adWin').val() == data.child('adWin').val() && newData.child('adCount').val() == data.child('adCount').val() + 1 && newData.child('adCount').val() <= 5) || (newData.child('adWin').val() == now && data.child('adWin').val() < now - 86400000 && newData.child('adCount').val() == 1))) || (newData.child('dayNo').val() == data.child('dayNo').val() && newData.child('streak').val() == data.child('streak').val() && newData.child('adWin').val() == data.child('adWin').val() && newData.child('adCount').val() == data.child('adCount').val() && newData.child('coins').val() <= data.child('coins').val())))"
+      }
     }
   }
 }

@@ -704,6 +704,7 @@ const Online=(function(){
     await db.login(mail,pass);
     const rec=await db.get(PL(db.uid));
     setReg((rec&&rec.name)||getName()||t('Igrač'));
+    await walletGet().catch(()=>{});dailyOnStart();
     toast(t('Prijavljen si.'));showProfile();
   }
   async function doReset(mail){
@@ -713,17 +714,102 @@ const Online=(function(){
   async function doLogout(){
     if(R){toast(t('Najprije izađi iz sobe.'));return;}
     busy(t('Odjava'));
-    try{await db.logout();setReg('');toast(t('Odjavljen si.'));showProfile();}catch(e){closeModal();toast(authErr(e),3000);}
+    try{await db.logout();setReg('');localStorage.removeItem('belot.coins');toast(t('Odjavljen si.'));showProfile();}catch(e){closeModal();toast(authErr(e),3000);}
   }
   async function doDelete(pass){
     await db.reauth(pass);
     const uid=db.uid,rec=await db.get(PL(uid));
     if(rec&&rec.reg)await db.remove('names/'+rec.reg).catch(()=>{});
     await db.remove(PL(uid)).catch(()=>{});
+    await db.remove(WL(uid)).catch(()=>{});
     await db.deleteUser();
+    localStorage.removeItem('belot.coins');
     setReg('');
     toast(t('Račun je obrisan.'),3000);showProfile();
   }
+
+  /* ---------------- zlatnici (besplatni) ----------------
+     wallet/{uid}: {coins, dayNo, streak, adWin, adCount, t}
+     - dnevni bonus: jednom po kalendarskom danu (dayNo = lokalni dan), niz dana zaredom daje više
+     - reklama s nagradom (samo Android aplikacija): +50, najviše 5 u 24 sata
+     Pravila baze ograničavaju svaki upis, a zlatnici se ne mogu kupiti ni prenijeti. */
+  const WL=uid=>'wallet/'+uid;
+  const DAILY=[50,60,70,80,90,100,150],WELCOME=200,AD_COINS=50,AD_MAX=5,DAY=86400000;
+  const dailyFor=streak=>DAILY[Math.min(streak,DAILY.length)-1];
+  const localDay=()=>Math.floor((db.now()-new Date().getTimezoneOffset()*60000)/DAY);
+  let W=null;   // zadnje poznato stanje novčanika
+  const cacheCoins=n=>{try{localStorage.setItem('belot.coins',String(n));}catch(e){}if(UI.home&&typeof renderHome==='function')renderHome();};
+  const fmt=n=>Number(n||0).toLocaleString(langCode()==='en'?'en-GB':langCode());
+  async function walletGet(){W=await db.get(WL(db.uid));if(W)cacheCoins(W.coins);return W;}
+  async function claimDaily(){
+    await connect();
+    const w=await walletGet(),day=localDay();
+    if(w&&w.dayNo>=day)return null;
+    const streak=w&&w.dayNo===day-1?(w.streak||0)+1:1;
+    const bonus=dailyFor(streak)+(w?0:WELCOME);
+    const nw={coins:((w&&w.coins)||0)+bonus,dayNo:day,streak,adWin:(w&&w.adWin)||0,adCount:(w&&w.adCount)||0,t:db.now()};
+    await db.set(WL(db.uid),nw);W=nw;cacheCoins(nw.coins);
+    return{bonus,streak,first:!w};
+  }
+  function adsLeft(w){w=w||{};return(!w.adWin||db.now()-w.adWin>DAY)?AD_MAX:Math.max(0,AD_MAX-(w.adCount||0));}
+  async function rewardAd(){
+    const w=await walletGet();if(!w)throw new Error(t('Pričekaj trenutak…'));
+    if(!adsLeft(w))throw new Error(t('Danas si pogledao sve reklame. Sutra opet!'));
+    const fresh=!w.adWin||db.now()-w.adWin>DAY;
+    const nw=Object.assign({},w,{coins:w.coins+AD_COINS,adWin:fresh?db.ts():w.adWin,adCount:fresh?1:(w.adCount||0)+1,t:db.now()});
+    await db.set(WL(db.uid),nw);return walletGet();
+  }
+  function showDailyPopup(r){
+    const h='<h2>🎁 '+t('Dnevni bonus')+'</h2>'+
+      (r.first?'<p style="text-align:center">'+t('Dobrodošao! Za početak dobivaš {n} zlatnika.',{n:'<b>'+WELCOME+'</b>'})+'</p>':'')+
+      '<div style="text-align:center;font-size:34px;font-weight:800;color:#b8860b">+'+(r.bonus)+' 🪙</div>'+
+      '<p style="text-align:center">'+t('Dan {d} zaredom. Uđi i sutra za još više!',{d:r.streak})+'</p>'+streakRow(r.streak)+
+      '<div class="btns"><button class="btn gold" data-m="close">'+t('Super!')+'</button></div>';
+    openModal(h,()=>closeModal(),true,'daily');
+  }
+  function streakRow(streak){
+    return '<div style="display:flex;gap:4px;justify-content:center;margin:8px 0">'+DAILY.map((v,i)=>{
+      const done=i<Math.min(streak,DAILY.length);
+      return '<div style="flex:1;max-width:46px;border-radius:8px;padding:4px 0;text-align:center;font-size:11px;'+(done?'background:#ffd54a;color:#222;font-weight:700':'background:#eee;color:#888')+'">'+t('Dan')+' '+(i+1)+(i===DAILY.length-1?'+':'')+'<br>'+v+'</div>';}).join('')+'</div>';
+  }
+  async function showCoins(msg){
+    if(!NetDB.available()){toast(t('Online igra još nije podešena.'));return;}
+    busy('🪙 '+t('Zlatnici'));
+    let w;try{await connect();w=await walletGet();if(!w){const r=await claimDaily();w=W;if(r){showDailyPopup(r);return;}}}
+    catch(e){closeModal();toast(errText(e),3000);return;}
+    const left=adsLeft(w),ads=!!(window.BelotAds&&window.BelotAds.available&&window.BelotAds.available());
+    let h='<h2>🪙 '+t('Zlatnici')+'</h2>'+
+      '<div style="text-align:center;font-size:38px;font-weight:800;color:#b8860b">'+fmt(w.coins)+'</div>'+
+      (msg?'<div class="verdict" style="font-size:14px">'+esc(msg)+'</div>':'')+
+      '<h3>🎁 '+t('Dnevni bonus')+'</h3><p class="note">'+t('Uđi u aplikaciju svaki dan: što više dana zaredom, to veći bonus.')+'</p>'+streakRow(w.streak||0)+
+      '<h3>📺 '+t('Reklame')+'</h3>'+
+      (ads?'<p class="note">'+t('Pogledaj kratku reklamu i dobij {n} zlatnika. Danas još: {l}.',{n:AD_COINS,l:left})+'</p>'+
+        '<div class="btns"><button class="btn gold" data-m="ad"'+(left?'':' disabled')+'>▶ '+t('Pogledaj reklamu +{n}',{n:AD_COINS})+'</button></div>'
+       :'<p class="note">'+t('Reklame s nagradom dostupne su u Android aplikaciji.')+'</p>')+
+      '<p class="note" style="font-size:12px">'+t('Zlatnici su besplatni: ne mogu se kupiti, prodati ni poslati drugom igraču.')+'</p>'+
+      '<div class="btns"><button class="btn" data-m="close">'+t('Zatvori')+'</button></div>';
+    openModal(h,a=>{if(a==='close')closeModal();else if(a==='ad')watchAd();},true,'coins');
+  }
+  function watchAd(){
+    if(!(window.BelotAds&&window.BelotAds.show))return;
+    busy('📺 '+t('Reklame'));
+    window.onAdReward=(ok,why)=>{
+      window.onAdReward=null;
+      if(!ok){showCoins(why==='closed'?t('Pogledaj reklamu do kraja da dobiješ zlatnike.'):t('Reklama trenutno nije dostupna. Pokušaj malo kasnije.'));return;}
+      rewardAd().then(()=>{toast('+'+AD_COINS+' 🪙',2000);showCoins();},e=>showCoins(errText(e)));
+    };
+    try{window.BelotAds.show();}catch(e){window.onAdReward(false,'err');}
+  }
+  // dnevni bonus pri ulasku u aplikaciju
+  function dailyOnStart(){
+    if(!NetDB.available()||(typeof navigator!=='undefined'&&navigator.onLine===false))return;
+    claimDaily().then(r=>{
+      if(!r)return;
+      if(UI.home&&!UI.modalKind)showDailyPopup(r);
+      else toast('🎁 '+t('Dnevni bonus')+': +'+r.bonus+' 🪙',3000);
+    }).catch(e=>console.warn('zlatnici',e));
+  }
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&db)dailyOnStart();});
 
   // nakon ponovnog otvaranja aplikacije vrati se u sobu
   async function resume(){
@@ -742,5 +828,6 @@ const Online=(function(){
     resultKey:()=>(G.ready||[]).map(x=>x?1:0).join('')+(G.auto||[]).map(x=>x?1:0).join('')+(R&&R.rankChange?JSON.stringify(R.rankChange):'')};
   resume();
   setTimeout(()=>{if(UI.home&&typeof renderHome==='function')renderHome();},0);
-  return{showHome,showRanking,showProfile,regName:()=>getReg(),leave:()=>leave(true),_state:()=>R,_kick:()=>{if(R&&R.host)hostChanged();}};
+  setTimeout(dailyOnStart,1200);
+  return{showHome,showRanking,showProfile,showCoins,regName:()=>getReg(),coins:()=>{const v=localStorage.getItem('belot.coins');return v==null?null:+v;},leave:()=>leave(true),_state:()=>R,_kick:()=>{if(R&&R.host)hostChanged();}};
 })();

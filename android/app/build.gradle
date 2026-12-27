@@ -13,6 +13,10 @@ android {
         // Svaka izgradnja na GitHubu dobiva veći broj verzije -> Android je prihvaća kao ažuriranje
         versionCode 10 + (System.getenv('GITHUB_RUN_NUMBER') ?: '0').toInteger()
         versionName "1." + (10 + (System.getenv('GITHUB_RUN_NUMBER') ?: '0').toInteger())
+        // AdMob: zasad Googleovi TESTNI identifikatori (prikazuju "Test Ad").
+        // Za prave reklame zamijeni ih svojima iz AdMob računa (aplikacija + jedinica "Rewarded").
+        manifestPlaceholders = [admobAppId: 'ca-app-pub-3940256099942544~3347511713']
+        buildConfigField 'String', 'ADMOB_REWARDED', '"ca-app-pub-3940256099942544/5224354917"'
     }
 
     // Igra (HTML) se uzima izravno iz mape ../../web – nema potrebe za kopiranjem
@@ -55,4 +59,6 @@ android {
 dependencies {
     // WebViewAssetLoader: igra se učitava s https://appassets.androidplatform.net (potrebno za Firebase prijavu)
     implementation 'androidx.webkit:webkit:1.11.0'
+    // reklame s nagradom (zlatnici)
+    implementation 'com.google.android.gms:play-services-ads:23.6.0'
 }

@@ -78,6 +78,7 @@ const NetDB=(function(){
       }
     }
     async get(p){return copy(this._at(this._root(),p));}
+    ts(){return Date.now();}
     // više kartica piše u isti localStorage: zaključavanje sprječava da jedna pregazi drugu
     _lock(fn){return typeof navigator!=='undefined'&&navigator.locks?navigator.locks.request('belot-localdb',()=>{fn();}):Promise.resolve(fn());}
     set(p,v){return this._lock(()=>this._apply([[p,v]]));}
@@ -124,6 +125,7 @@ const NetDB=(function(){
       return this;
     }
     now(){return Date.now()+this.offset;}
+    ts(){return window.firebase.database.ServerValue.TIMESTAMP;}   // vrijeme poslužitelja (provjeravaju ga pravila)
     ref(p){return this.db.ref(p);}
     // pravi račun (e-mail i lozinka); anonimni račun se pretvara u pravi, pa uid i rang ostaju
     get acct(){const u=this.auth.currentUser;return u&&!u.isAnonymous?{email:u.email}:null;}

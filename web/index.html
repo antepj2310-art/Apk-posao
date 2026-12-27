@@ -207,6 +207,7 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 #home{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#1f7a4e 0%,#0f4a2f 60%,#06281a 100%);padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);overflow:auto}
 #home[hidden]{display:none}
 #profileBtn{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:14px;width:46px;height:46px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;font-size:20px;font-weight:700;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 2px 8px rgba(0,0,0,.35);z-index:2}
+#coinsBtn{position:absolute;top:calc(env(safe-area-inset-top) + 16px);left:14px;height:38px;border-radius:19px;border:2px solid rgba(255,213,74,.7);background:rgba(0,0,0,.25);color:#ffd54a;font-size:16px;font-weight:800;padding:0 12px 0 8px;display:flex;align-items:center;gap:6px;box-shadow:0 2px 8px rgba(0,0,0,.35);z-index:2}
 #profileBtn.on{background:var(--gold);color:#222;border-color:var(--gold)}
 #profileBtn svg{width:26px;height:26px;fill:currentColor}
 #home .hwrap{width:min(100%,380px);text-align:center}
@@ -280,6 +281,7 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 </div>
 <div id="home" hidden>
   <button id="profileBtn" data-h="profile" aria-label="Profil"></button>
+  <button id="coinsBtn" data-h="coins" aria-label="Zlatnici"></button>
   <div class="hwrap">
     <div class="hcards" id="homeFan"><img src="cards/SA.webp" alt="" style="transform:translateX(-50%) rotate(-24deg)"><img src="cards/DK.webp" alt="" style="transform:translateX(-50%) rotate(-12deg)"><img src="cards/CQ.webp" alt="" style="transform:translateX(-50%) rotate(0deg)"><img src="cards/HJ.webp" alt="" style="transform:translateX(-50%) rotate(12deg)"><img src="cards/S10.webp" alt="" style="transform:translateX(-50%) rotate(24deg)"></div>
     <h1>BELOT</h1>
@@ -617,6 +619,8 @@ function renderHome(){
   const cont=soloInProgress();
   const pb=$('#profileBtn'),reg=typeof Online!=='undefined'&&Online.regName?Online.regName():'';
   if(pb){pb.classList.toggle('on',!!reg);pb.setAttribute('aria-label',t('Profil'));
+    const cb=$('#coinsBtn'),cn=typeof Online!=='undefined'&&Online.coins?Online.coins():null;
+    if(cb){cb.setAttribute('aria-label',t('Zlatnici'));cb.innerHTML='🪙 '+(cn==null?'–':Number(cn).toLocaleString(langCode()==='en'?'en-GB':langCode()));}
     pb.innerHTML=reg?esc(reg.trim().charAt(0).toUpperCase()):'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.6-4.6 4.2-7.4 8.5-7.4s7.9 2.8 8.5 7.4z"/></svg>';}
   const L=LANGS.find(l=>l.code===langCode());
   $('#homeBtns').innerHTML=
@@ -662,6 +666,7 @@ $('#home').addEventListener('click',e=>{
   else if(a==='online')Online.showHome();
   else if(a==='rank')Online.showRanking();
   else if(a==='profile')Online.showProfile();
+  else if(a==='coins')Online.showCoins();
   else if(a==='rules')showRules();
   else if(a==='settings')showSettings();
 });
