@@ -58,6 +58,19 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .dshow b{font-size:11px;color:var(--gold);white-space:nowrap}
 .dshow .dc{display:flex}.dshow .card{--cw:26px;--ch:38px}.dshow .card + .card{margin-left:-9px}
 .tag.active .av{border-color:#222}
+.tag .av.em{background:#f4efe1;font-size:19px}
+#btnEmo{position:absolute;left:8px;bottom:8px;z-index:4;background:rgba(0,0,0,.35);color:#fff;border:0;border-radius:50%;width:40px;height:40px;font-size:21px;padding:0}
+.emogrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0}
+.emogrid button{border:0;border-radius:12px;background:#eee9da;font-size:26px;padding:8px 0}
+.emogrid.ph{grid-template-columns:repeat(2,1fr)}.emogrid.ph button{font-size:15px;font-weight:600;padding:10px 4px}
+.avgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:6px 0}
+.avgrid button{border:2px solid transparent;border-radius:12px;background:#eee9da;font-size:24px;padding:6px 0}
+.avgrid button.on{border-color:#d4a514;background:#fff4c8}
+.frow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #eee}
+.frow .fav{width:38px;height:38px;border-radius:50%;background:#f4efe1;display:flex;align-items:center;justify-content:center;font-size:21px;flex:none}
+.frow .fnm{flex:1;min-width:0}.frow .fnm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.frow .fnm small{color:#666;font-size:12px}
+.frow .btn{padding:8px 10px;font-size:13px;width:auto}
+.frow .fx{background:none;border:0;color:#999;font-size:18px;padding:4px 6px}
 .backs{display:flex;padding-left:11px}
 .backs i{width:22px;height:32px;border-radius:3px;background:repeating-linear-gradient(45deg,#c62832 0 4px,#9a1c25 4px 8px);border:1.5px solid #fff;margin-left:-14px;box-shadow:0 1px 2px rgba(0,0,0,.45)}
 .backs i:nth-child(odd){transform:rotate(-3deg)}.backs i:nth-child(even){transform:rotate(3deg)}
@@ -278,6 +291,7 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
     <div id="trick"></div>
     <div id="panel" hidden></div>
     <button id="btnLast" hidden data-t="Zadnji štih">Zadnji štih</button>
+    <button id="btnEmo" hidden aria-label="Emoji">😊</button>
     <div id="toast"></div>
   </main>
   <div id="handArea"><div id="hand"></div></div>
@@ -333,6 +347,8 @@ function loadGame(){
 }
 function save(){if(NET)return;try{localStorage.setItem('belot.game',JSON.stringify(G));}catch(e){}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+const AVATARS=['😎','🤠','🦊','🐻','🐺','🦁','🐯','🐼','🐸','🐙','🦅','🐉','👑','🎩','⚓','🍀','🔥','⭐','🎯','🃏','♠️','♥️','🍷','☕','🧔','👩','👴','👵'];
+function myAv(){const v=localStorage.getItem('belot.av')||'';return AVATARS.includes(v)?v:'';}
 function rawName(p){return displayName(G&&G.names?G.names[p]:'',p);}
 function nm(p){return esc(rawName(p));}
 function avatarColor(p,name){
@@ -392,6 +408,7 @@ function render(){
   for(let p=0;p<4;p++)renderSeat(p);
   renderTrick();renderHand();renderPanel();
   $('#btnLast').hidden=!(G.lastTrick&&G.phase==='play');
+  $('#btnEmo').hidden=!NET||!G.mid;
   if(UI.modalKind==='bela'&&!(G.phase==='play'&&G.turn===0))closeModal();   // vrijeme isteklo
 }
 function declShowHTML(p){
@@ -413,7 +430,8 @@ function renderSeat(p){
   if(NET&&p!==0&&G.auto&&G.auto[p])mark='<span class="tm" title="'+t('igra računalo')+'">🤖</span>';
   if(active&&G.deadline>0)mark+='<span class="tm tmr'+(secondsLeft()<=5?' low':'')+'">⏱'+secondsLeft()+'</span>';
   const raw=rawName(p);
-  const av='<span class="av" style="background:'+avatarColor(p,raw)+'">'+esc((raw.trim()[0]||'?').toUpperCase())+'</span>';
+  const emo=(G.avs&&G.avs[p])||(p===0&&!NET?myAv():'');
+  const av=emo?'<span class="av em">'+esc(emo)+'</span>':'<span class="av" style="background:'+avatarColor(p,raw)+'">'+esc((raw.trim()[0]||'?').toUpperCase())+'</span>';
   // znak aduta kod igrača koji ga je zvao
   const adb=G.phase!=='bid'&&G.trump&&G.callerSeat===p?'<span class="adb" title="'+t('zvao adut')+'">'+suitSpan(G.trump)+'</span>':'';
   let h='<div class="tag'+(active?' active':'')+'">'+av+'<span class="nmx">'+nm(p)+'<small>'+TEAM_NAMES[teamOf(p)]+(p===2?' · '+t('partner'):'')+'</small></span>'+mark+adb+(G.dealer===p?'<span class="dl" title="'+t('djelitelj')+'">D</span>':'')+'</div>';
@@ -624,13 +642,13 @@ function renderHome(){
   if(pb){pb.classList.toggle('on',!!reg);pb.setAttribute('aria-label',t('Profil'));
     const cb=$('#coinsBtn'),cn=typeof Online!=='undefined'&&Online.coins?Online.coins():null;
     if(cb){cb.setAttribute('aria-label',t('Zlatnici'));cb.innerHTML='🪙 '+(cn==null?'–':Number(cn).toLocaleString(langCode()==='en'?'en-GB':langCode()));}
-    pb.innerHTML=reg?esc(reg.trim().charAt(0).toUpperCase()):'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.6-4.6 4.2-7.4 8.5-7.4s7.9 2.8 8.5 7.4z"/></svg>';}
+    pb.innerHTML=myAv()?'<span style="font-size:24px">'+myAv()+'</span>':reg?esc(reg.trim().charAt(0).toUpperCase()):'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.6-4.6 4.2-7.4 8.5-7.4s7.9 2.8 8.5 7.4z"/></svg>';}
   const L=LANGS.find(l=>l.code===langCode());
   $('#homeBtns').innerHTML=
     (cont?'<button class="gold" data-h="continue">▶ '+t('Nastavi igru')+'<small>'+TEAM_NAMES[0]+' '+G.scores[0]+' : '+G.scores[1]+' '+TEAM_NAMES[1]+' · '+t('igra do {n}',{n:G.opts.limit})+'</small></button>':'')+
     '<button'+(cont?'':' class="gold"')+' data-h="new">'+(cont?t('Nova igra protiv računala'):'▶ '+t('Igraj protiv računala'))+'</button>'+
     '<button data-h="online">🌐 '+t('Igraj online')+'<small>'+t('s prijateljima, kodom sobe')+'</small></button>'+
-    '<button data-h="rank">🏆 '+t('Rang lista')+'<small>'+t('pobjede, porazi i bodovi')+'</small></button>'+
+    '<div class="row"><button data-h="rank">🏆 '+t('Rang lista')+'</button><button data-h="friends">👥 '+t('Prijatelji')+'</button></div>'+
     '<div class="row"><button data-h="rules">📖 '+t('Pravila')+'</button><button data-h="settings">⚙️ '+t('Postavke')+'</button></div>'+
     '<button class="lang" data-h="lang">'+t('Jezik')+' <span class="flag">'+L.flag+'</span></button>'+
     (APP_VER?'<div class="ver">'+t('verzija {v}',{v:'1.'+APP_VER})+'</div>':'')+
@@ -670,6 +688,7 @@ $('#home').addEventListener('click',e=>{
   else if(a==='rank')Online.showRanking();
   else if(a==='profile')Online.showProfile();
   else if(a==='coins')Online.showCoins();
+  else if(a==='friends')Online.showFriends();
   else if(a==='rules')showRules();
   else if(a==='settings')showSettings();
 });
@@ -849,8 +868,9 @@ $('#panel').addEventListener('click',e=>{
     if(NET)NET.send('ready',{});else{startPlay(G);save();tick();}
   }
 });
-$('#table').addEventListener('click',e=>{if(e.target.closest('#panel')||e.target.closest('#btnLast'))return;if(G&&!NET&&G.phase==='play'&&G.trick.length===4)collectNow();});
+$('#table').addEventListener('click',e=>{if(e.target.closest('#panel')||e.target.closest('#btnLast')||e.target.closest('#btnEmo'))return;if(G&&!NET&&G.phase==='play'&&G.trick.length===4)collectNow();});
 $('#btnLast').addEventListener('click',showLast);
+$('#btnEmo').addEventListener('click',e=>{e.stopPropagation();if(NET&&NET.showEmo)NET.showEmo();});
 $('#btnMenu').addEventListener('click',showMenu);
 $('#modal').addEventListener('click',e=>{
   if(e.target.closest('[data-mx]')){closeModal();return;}

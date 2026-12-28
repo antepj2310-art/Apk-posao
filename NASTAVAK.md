@@ -97,3 +97,8 @@ U Claude Code sesiji spojenoj na GitHub repozitorij napiši:
 - Pravila baze ograničavaju svaki upis (čvor wallet).
 - Ulozi: meta.stake (0/50/…/2000), samo uz 4 igrača, najviše pola zlatnika (seats.sN.coins + pravilo coins >= 2×ulog). Na početku wallet.pending={room,mid,stake} i coins−ulog; domaćin na kraju upiše rooms/{kod}/coinres/{mid}/{uid}=w|l|v; igrač si isplati 2×ulog / ulog / ništa. Nova partija s ulogom ide preko čekaonice.
 - Svi prozori s gumbom Zatvori/Natrag dobivaju ✕ gore desno (openModal).
+
+## Društveno: avatari, emoji, prijatelji
+- Avatar (emoji iz AVATARS u index.html) bira se u Profilu; localStorage belot.av, ide u seats.sN.av, players.av, online.av. Za stolom pub.avs.
+- Emoji/brze poruke: gumb 😊 za stolom → akcija 'emo' domaćinu → pub.emo {id,s,k} → oblačić kod svih. Samo s popisa EMO_ALL, 3 s razmaka.
+- Prijatelji: online/{uid} (presence), friends/{uid}/{f}=ime, invites/{uid}/{f}={name,room,t}. Dodaje se po imenu s računa (names/). "Pozovi" izvan sobe napravi privatnu sobu.

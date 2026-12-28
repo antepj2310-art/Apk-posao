@@ -72,6 +72,31 @@
         ".write": "auth != null && auth.uid === $uid",
         ".validate": "newData.hasChildren(['coins','dayNo','streak','adWin','adCount']) && newData.child('coins').isNumber() && newData.child('dayNo').isNumber() && newData.child('streak').isNumber() && newData.child('adWin').isNumber() && newData.child('adCount').isNumber() && newData.child('coins').val() >= 0 && newData.child('streak').val() >= 1 && newData.child('dayNo').val() <= now / 86400000 + 1 && (!data.exists() ? (newData.child('coins').val() <= 250 && newData.child('streak').val() == 1 && newData.child('adWin').val() == 0 && newData.child('adCount').val() == 0 && !newData.child('pending').exists()) : ((newData.child('dayNo').val() > data.child('dayNo').val() && newData.child('coins').val() <= data.child('coins').val() + 150 && (newData.child('streak').val() == 1 || newData.child('streak').val() == data.child('streak').val() + 1) && newData.child('adWin').val() == data.child('adWin').val() && newData.child('adCount').val() == data.child('adCount').val() && newData.child('pending/room').val() == data.child('pending/room').val() && newData.child('pending/mid').val() == data.child('pending/mid').val() && newData.child('pending/stake').val() == data.child('pending/stake').val()) || (newData.child('dayNo').val() == data.child('dayNo').val() && newData.child('streak').val() == data.child('streak').val() && newData.child('coins').val() <= data.child('coins').val() + 50 && newData.child('pending/room').val() == data.child('pending/room').val() && newData.child('pending/mid').val() == data.child('pending/mid').val() && newData.child('pending/stake').val() == data.child('pending/stake').val() && ((newData.child('adWin').val() == data.child('adWin').val() && newData.child('adCount').val() == data.child('adCount').val() + 1 && newData.child('adCount').val() <= 5) || (newData.child('adWin').val() == now && data.child('adWin').val() < now - 86400000 && newData.child('adCount').val() == 1))) || (newData.child('dayNo').val() == data.child('dayNo').val() && newData.child('streak').val() == data.child('streak').val() && newData.child('adWin').val() == data.child('adWin').val() && newData.child('adCount').val() == data.child('adCount').val() && newData.child('coins').val() <= data.child('coins').val() && (newData.child('pending/room').val() == data.child('pending/room').val() && newData.child('pending/mid').val() == data.child('pending/mid').val() && newData.child('pending/stake').val() == data.child('pending/stake').val() || !newData.child('pending').exists())) || (newData.child('dayNo').val() == data.child('dayNo').val() && newData.child('streak').val() == data.child('streak').val() && newData.child('adWin').val() == data.child('adWin').val() && newData.child('adCount').val() == data.child('adCount').val() && !data.child('pending').exists() && newData.child('pending/room').isString() && newData.child('pending/mid').isString() && newData.child('pending/stake').isNumber() && newData.child('pending/stake').val() > 0 && newData.child('pending/stake').val() == root.child('rooms/' + newData.child('pending/room').val() + '/meta/stake').val() && newData.child('coins').val() == data.child('coins').val() - newData.child('pending/stake').val() && data.child('coins').val() >= 2 * newData.child('pending/stake').val()) || (newData.child('dayNo').val() == data.child('dayNo').val() && newData.child('streak').val() == data.child('streak').val() && newData.child('adWin').val() == data.child('adWin').val() && newData.child('adCount').val() == data.child('adCount').val() && data.child('pending').exists() && !newData.child('pending').exists() && ((root.child('rooms/' + data.child('pending/room').val() + '/coinres/' + data.child('pending/mid').val() + '/' + $uid).val() == 'w' && newData.child('coins').val() <= data.child('coins').val() + 2 * data.child('pending/stake').val()) || (root.child('rooms/' + data.child('pending/room').val() + '/coinres/' + data.child('pending/mid').val() + '/' + $uid).val() == 'v' && newData.child('coins').val() <= data.child('coins').val() + data.child('pending/stake').val())))))"
       }
+    },
+    "online": {
+      ".read": "auth != null",
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['name','t']) && newData.child('name').isString() && newData.child('name').val().length <= 16 && (!newData.child('room').exists() || (newData.child('room').isString() && newData.child('room').val().length <= 5)) && (!newData.child('av').exists() || (newData.child('av').isString() && newData.child('av').val().length <= 8))"
+      }
+    },
+    "friends": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "$f": {
+          ".validate": "newData.isString() && newData.val().length <= 16"
+        }
+      }
+    },
+    "invites": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$from": {
+          ".write": "auth != null && (auth.uid === $from || auth.uid === $uid)",
+          ".validate": "newData.hasChildren(['name','room','t']) && newData.child('name').isString() && newData.child('name').val().length <= 16 && newData.child('room').isString() && newData.child('room').val().length <= 5"
+        }
+      }
     }
   }
 }

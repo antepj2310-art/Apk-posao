@@ -165,6 +165,7 @@ const Online=(function(){
     const P='rooms/'+code+'/';
     R={code,P,uid:db.uid,meta:null,presence:{},pubStr:null,handStr:null,offs:[],host:null,evId:undefined,pending:null};
     saveRoom(code);
+    socialUpdate();
     NET=API;
     hideHome();
     clearTimeout(UI.timer);UI.timer=null;
@@ -189,6 +190,7 @@ const Online=(function(){
   async function leave(byUser,msg){
     const r=stop();if(!r)return;
     saveRoom(null);
+    socialUpdate();
     G=SOLO||G;SOLO=null;UI.resultKey=null;UI.collecting=false;$('#trick').innerHTML='';
     closeModal();showHomeScreen();
     if(msg)toast(msg,3000);
@@ -250,7 +252,7 @@ const Online=(function(){
       '<div class="set"><span>'+t('Obavezno nadrezivanje')+'</span>'+chk('overtrump')+'</div>'+
       '<div class="set"><span>'+t('Jednako zvanje: prednost adutu')+'</span>'+chk('trumpPriority')+'</div>'+
       '<div class="btns">'+(host?'<button class="btn gold" data-m="start">'+t('Pokreni igru ▶')+'</button>':'<p class="note" style="text-align:center">'+t('Čeka se da domaćin pokrene igru…')+'</p>')+
-      '<button class="btn" data-m="share">'+t('Pošalji kod')+'</button>'+
+      '<div class="row2"><button class="btn" data-m="friends">👥 '+t('Pozovi prijatelja')+'</button><button class="btn" data-m="share">'+t('Pošalji kod')+'</button></div>'+
       '<button class="btn ghost" style="color:#0a4f33" data-m="leave">'+t('Izađi iz sobe')+'</button></div>';
     const scroll=UI.modalKind==='lobby'?($('#modal .modal')||{}).scrollTop:0;
     openModal(html,lobbyButton,false,'lobby');
@@ -280,6 +282,7 @@ const Online=(function(){
       hostStart();
     }
     else if(a==='share')shareCode();
+    else if(a==='friends')showFriends();
     else if(a==='leave')confirmLeave();
   }
   function shareCode(){
@@ -307,6 +310,11 @@ const Online=(function(){
     if(pub.stake&&Array.isArray(pub.uids)&&pub.uids[me]===R.uid){if(pub.phase==='matchEnd')stakeFinish(pub);else stakeStart(pub);}
     const V=toView(pub,me,hand);
     V.auto=pub.auto?[0,1,2,3].map(i=>pub.auto[(i+me)%4]):[false,false,false,false];
+    V.avs=[0,1,2,3].map(i=>(pub.avs&&pub.avs[(i+me)%4])||null);
+    // emoji i poruke za stolom
+    const em=pub.emo;
+    if(em&&R.emoId!==undefined&&em.id!==R.emoId&&EMO_ALL.includes(em.k))bubble((em.s-me+4)%4,esc(t(em.k)),2600);
+    R.emoId=em?em.id:0;
     applyView(V);
   }
   function applyView(V){
@@ -460,6 +468,8 @@ const Online=(function(){
     const pub=publicOf(g);pub.auto=[0,1,2,3].map(isAuto);
     if(g.ranked){pub.ranked=true;pub.uids=g.uids;}
     if(g.stake){pub.stake=g.stake;pub.uids=g.uids;}
+    if(g.avs)pub.avs=g.avs;
+    if(R.host.emo)pub.emo=R.host.emo;
     const ps=JSON.stringify(pub);
     const up=Object.assign({state:ps,hostdata:JSON.stringify(g)},extra||{});
     // ishod uloga: w = pobjeda (+2× ulog natrag), v = poništeno (ulog natrag), l = poraz
@@ -476,6 +486,7 @@ const Online=(function(){
   function hostChanged(extra){
     const H=R&&R.host;if(!H||!H.g)return;
     H.g.names=namesOf(R.meta);
+    H.g.avs=seatsOf(R.meta).map(s=>(s&&s.av)||null);
     publish(extra);hostSchedule();
   }
   function hostSchedule(){
@@ -522,11 +533,12 @@ const Online=(function(){
   function handleAction(a){
     const g=R.host.g;if(!g||!a)return;
     const s=seatOfUid(R.meta,a.uid);if(s<0)return;
-    if(a.mid!==g.mid||a.handNo!==g.handNo)return;
+    if(a.mid!==g.mid||(a.handNo!==g.handNo&&a.type!=='emo'))return;
     let ok=false;
     if(a.type==='bid')ok=applyBid(g,s,a.suit||null);
     else if(a.type==='play')ok=!!applyPlay(g,s,a.card,a.bela!==false);
     else if(a.type==='decl')ok=applyDeclChoice(g,s,Array.isArray(a.cards)?a.cards:(a.cards?Object.values(a.cards):[]));
+    else if(a.type==='emo'&&EMO_ALL.includes(a.k)){const H=R.host;H.emo={id:((H.emo&&H.emo.id)||0)+1,s,k:a.k};publish();return;}
     else if(a.type==='ready'&&(g.phase==='declare'||g.phase==='handEnd')&&!g.ready[s]){g.ready[s]=true;ok=true;}
     if(ok)hostChanged();
   }
@@ -555,7 +567,7 @@ const Online=(function(){
      Kraj: domaćin upiše rooms/{kod}/coinres/{mid}/{uid} = w|l|v, a igrač si isplati
      w → 2× ulog (dobitak +ulog), v → ulog natrag (netko je izašao ili neriješeno), l → ništa. */
   const STAKES=[0,50,100,200,500,1000,2000];
-  function mySeat(name){const o={uid:db.uid,name:name||PLAYER()};if(W&&typeof W.coins==='number')o.coins=W.coins;return o;}
+  function mySeat(name){const o={uid:db.uid,name:name||PLAYER()};if(myAv())o.av=myAv();if(W&&typeof W.coins==='number')o.coins=W.coins;return o;}
   function syncSeatCoins(){
     if(!R||!R.meta||R.meta.status!=='lobby'||!W)return;
     const s=seatOfUid(R.meta,R.uid);if(s<0)return;
@@ -617,6 +629,7 @@ const Online=(function(){
     const o={name:(rec.reg&&rec.name)||PLAYER().slice(0,16),mu:r.mu,sigma:r.sigma,score:Rating.points(r),
       wins:rec.wins||0,losses:rec.losses||0,started:rec.started||0,t:db.now()};
     if(rec.reg)o.reg=rec.reg;
+    if(myAv())o.av=myAv();
     return Object.assign(o,extra);
   }
   // mjesta 0,2 su par 0, mjesta 1,3 par 1; unutar para indeks je s>>1
@@ -677,10 +690,13 @@ const Online=(function(){
     try{await connect();rec=await db.get(PL(db.uid));}catch(e){closeModal();toast(errText(e),3000);return;}
     if(db.acct&&!getReg())setReg((rec&&rec.name)||getName());else if(!db.acct&&getReg())setReg('');
     if(typeof renderHome==='function'&&UI.home)renderHome();
-    let h='<h2>👤 '+t('Profil')+'</h2>'+acctBlock(rec)+statsCard(rec)+
+    let h='<h2>👤 '+t('Profil')+'</h2>'+
+      '<h3>'+t('Avatar')+'</h3><div class="avgrid">'+AVATARS.map(a=>'<button data-m="av:'+a+'"'+(a===myAv()?' class="on"':'')+'>'+a+'</button>').join('')+'</div>'+
+      acctBlock(rec)+statsCard(rec)+
       '<div class="btns"><button class="btn" data-m="close">'+t('Zatvori')+'</button></div>';
     openModal(h,a=>{
       if(a==='close')closeModal();
+      else if(a.startsWith('av:'))setAv(a.slice(3),rec);
       else if(a==='register'||a==='login'||a==='delete')showAuth(a);
       else if(a==='logout')doLogout();
     },true,'profile');
@@ -785,7 +801,7 @@ const Online=(function(){
     await db.login(mail,pass);
     const rec=await db.get(PL(db.uid));
     setReg((rec&&rec.name)||getName()||t('Igrač'));
-    await walletGet().catch(()=>{});dailyOnStart();
+    await walletGet().catch(()=>{});dailyOnStart();restartSocial();
     toast(t('Prijavljen si.'));showProfile();
   }
   async function doReset(mail){
@@ -795,7 +811,7 @@ const Online=(function(){
   async function doLogout(){
     if(R){toast(t('Najprije izađi iz sobe.'));return;}
     busy(t('Odjava'));
-    try{await db.logout();setReg('');localStorage.removeItem('belot.coins');toast(t('Odjavljen si.'));showProfile();}catch(e){closeModal();toast(authErr(e),3000);}
+    try{await db.logout();setReg('');localStorage.removeItem('belot.coins');restartSocial();toast(t('Odjavljen si.'));showProfile();}catch(e){closeModal();toast(authErr(e),3000);}
   }
   async function doDelete(pass){
     await db.reauth(pass);
@@ -806,7 +822,131 @@ const Online=(function(){
     await db.deleteUser();
     localStorage.removeItem('belot.coins');
     setReg('');
-    toast(t('Račun je obrisan.'),3000);showProfile();
+    restartSocial();toast(t('Račun je obrisan.'),3000);showProfile();
+  }
+
+  /* ---------------- avatar ---------------- */
+  async function setAv(a,rec){
+    if(!AVATARS.includes(a))return;
+    localStorage.setItem('belot.av',a);
+    $$('#modal .avgrid button').forEach(b=>b.classList.toggle('on',b.dataset.m==='av:'+a));
+    if(UI.home)renderHome();
+    try{
+      if(rec&&typeof rec.mu==='number'){rec.av=a;await db.update(PL(db.uid),{av:a});}
+      socialUpdate();
+    }catch(e){console.warn('avatar',e);}
+  }
+
+  /* ---------------- emoji i brze poruke za stolom ---------------- */
+  const EMO_E=['👍','👏','😂','😮','😢','😡','🔥','🍀'];
+  const EMO_P=['Bravo!','Ajme…','Dobra igra!','Brzo malo!','Hvala!','Sretno!'];
+  const EMO_ALL=EMO_E.concat(EMO_P);
+  let emoAt=0;
+  function showEmo(){
+    openModal('<h2>😊 '+t('Poruka za stol')+'</h2><div class="emogrid">'+EMO_E.map(e=>'<button data-m="e:'+e+'">'+e+'</button>').join('')+'</div>'+
+      '<div class="emogrid ph">'+EMO_P.map(e=>'<button data-m="e:'+e+'">'+esc(t(e))+'</button>').join('')+'</div>'+
+      '<div class="btns"><button class="btn ghost" style="color:#0a4f33" data-m="close">'+t('Zatvori')+'</button></div>',
+      a=>{
+        closeModal();UI.resultKey=null;tick();
+        if(!a.startsWith('e:'))return;
+        if(Date.now()-emoAt<3000){toast(t('Malo pričekaj prije sljedeće poruke.'));return;}
+        emoAt=Date.now();send('emo',{k:a.slice(2)});
+      },true,'emo');
+  }
+
+  /* ---------------- prijatelji i pozivnice ----------------
+     online/{uid}      {name, av, room, t} – tko je u aplikaciji (briše se sam kad se veza prekine)
+     friends/{uid}/{f} ime prijatelja (svatko vodi svoj popis)
+     invites/{uid}/{f} {name, room, t} – pozivnica u sobu, piše je pošiljatelj */
+  let socialOn=false,socialOff=null,seenInv={};
+  const onlineVal=()=>{const o={name:PLAYER().slice(0,16),t:db.now()};if(myAv())o.av=myAv();if(R&&R.code)o.room=R.code;return o;};
+  function socialUpdate(){if(socialOn&&db)db.set('online/'+db.uid,onlineVal()).catch(()=>{});}
+  async function startSocial(){
+    if(socialOn)return;
+    await connect();socialOn=true;
+    const uid=db.uid;
+    const off1=db.presence('online/'+uid,()=>onlineVal());
+    const off2=db.on('invites/'+uid,list=>{
+      for(const [from,inv] of Object.entries(list||{})){
+        if(!inv||seenInv[from+inv.t])continue;seenInv[from+inv.t]=1;
+        if(db.now()-(inv.t||0)>10*60000){db.remove('invites/'+uid+'/'+from).catch(()=>{});continue;}
+        showInvite(from,inv);
+      }
+    });
+    socialOff=()=>{off1();off2();socialOn=false;};
+  }
+  function restartSocial(){if(socialOff){socialOff();socialOff=null;}startSocial().catch(()=>{});}
+  function showInvite(from,inv){
+    const done=()=>db.remove('invites/'+db.uid+'/'+from).catch(()=>{});
+    if(R&&R.code===inv.room){done();return;}
+    if(R&&R.meta&&R.meta.status==='playing'){toast('👥 '+t('{n} te zove u sobu {c}.',{n:esc(inv.name),c:inv.room}),4000);done();return;}
+    openModal('<h2>👥 '+t('Pozivnica')+'</h2><p style="text-align:center;font-size:16px">'+t('{n} te zove u sobu {c}.',{n:'<b>'+esc(inv.name)+'</b>',c:'<b>'+esc(inv.room)+'</b>'})+'</p>'+
+      '<div class="btns row2"><button class="btn ghost" style="color:#0a4f33" data-m="no">'+t('Odbij')+'</button><button class="btn gold" data-m="yes">'+t('Uđi u sobu')+'</button></div>',
+      a=>{done();if(a==='yes'){if(R)stop();joinRoom(inv.room,PLAYER());}else{closeModal();if(R&&R.meta&&R.meta.status==='lobby')showLobby();}},false,'invite');
+  }
+  let friendOffs=[];
+  function stopFriendWatch(){friendOffs.forEach(f=>{try{f();}catch(e){}});friendOffs=[];}
+  async function showFriends(msg){
+    if(!NetDB.available()){toast(t('Online igra još nije podešena.'));return;}
+    busy('👥 '+t('Prijatelji'));
+    let list;
+    try{await connect();startSocial().catch(()=>{});list=await db.get('friends/'+db.uid)||{};}
+    catch(e){closeModal();toast(errText(e),3000);return;}
+    stopFriendWatch();
+    const st={};
+    const inRoom=R&&R.meta&&R.meta.status==='lobby';
+    const draw=()=>{
+      if(UI.modalKind!=='friends'&&UI.modalKind!=='busy'){stopFriendWatch();return;}
+      const ids=Object.keys(list).sort((a,b)=>(st[b]?1:0)-(st[a]?1:0)||String(list[a]).localeCompare(String(list[b])));
+      let rows=ids.map(f=>{
+        const o=st[f],name=(o&&o.name)||list[f];
+        const status=o?(o.room?'🟢 '+t('u sobi {c}',{c:esc(o.room)}):'🟢 '+t('online')):'⚪ '+t('nije u aplikaciji');
+        let btn='';
+        if(o)btn=inRoom?'<button class="btn gold" data-m="inv:'+f+'">'+t('Pozovi')+'</button>':
+          (o.room?'<button class="btn" data-m="go:'+esc(o.room)+'">'+t('Uđi')+'</button>':'<button class="btn gold" data-m="inv:'+f+'">'+t('Pozovi')+'</button>');
+        return '<div class="frow"><div class="fav">'+esc((o&&o.av)||'👤')+'</div><div class="fnm"><b>'+esc(name)+'</b><small>'+status+'</small></div>'+btn+'<button class="fx" data-m="del:'+f+'" aria-label="'+esc(t('Ukloni'))+'">✕</button></div>';
+      }).join('');
+      if(!rows)rows='<p class="note" style="text-align:center">'+t('Još nemaš prijatelja. Dodaj ih po imenu s rang liste (prijatelj mora imati račun).')+'</p>';
+      const sc=UI.modalKind==='friends'?($('#modal .modal')||{}).scrollTop:0,typed=$('#frName')?$('#frName').value:'';
+      openModal('<h2>👥 '+t('Prijatelji')+'</h2>'+
+        (msg?'<div class="verdict" style="font-size:14px">'+esc(msg)+'</div>':'')+
+        '<div class="row2" style="align-items:flex-end"><label class="fld" style="flex:1;margin:0">'+t('Dodaj prijatelja (ime)')+'<input id="frName" maxlength="16" autocomplete="off" value="'+esc(typed)+'"></label><button class="btn gold" style="width:auto" data-m="add">'+t('Dodaj')+'</button></div>'+
+        '<p class="note" style="font-size:12px">'+(inRoom?t('Pozvani prijatelj dobije poruku i jednim dodirom uđe u tvoju sobu.'):t('„Pozovi” napravi privatnu sobu i pošalje pozivnicu.'))+'</p>'+
+        rows+'<div class="btns"><button class="btn ghost" style="color:#0a4f33" data-m="close">'+(inRoom?t('Natrag'):t('Zatvori'))+'</button></div>',
+        friendsButton,true,'friends');
+      if(sc)$('#modal .modal').scrollTop=sc;
+    };
+    const friendsButton=async a=>{
+      if(a==='close'){stopFriendWatch();if(inRoom&&R)showLobby();else closeModal();return;}
+      if(a==='add'){
+        const n=($('#frName').value||'').trim();if(n.length<2)return;
+        try{
+          const uid=await db.get('names/'+nameKey(n));
+          if(!uid){msg=t('Igrač „{n}” ne postoji (prijatelj mora imati račun).',{n});draw();return;}
+          if(uid===db.uid){msg=t('To si ti. 🙂');draw();return;}
+          const rec=await db.get(PL(uid)).catch(()=>null);
+          const nm=String((rec&&rec.name)||n).slice(0,16);
+          await db.set('friends/'+db.uid+'/'+uid,nm);list[uid]=nm;msg=t('{n} je dodan među prijatelje.',{n:nm});
+          $('#frName').value='';watch(uid);draw();
+        }catch(e){msg=errText(e);draw();}
+        return;
+      }
+      if(a.startsWith('del:')){const f=a.slice(4);await db.remove('friends/'+db.uid+'/'+f).catch(()=>{});delete list[f];draw();return;}
+      if(a.startsWith('go:')){stopFriendWatch();if(R)stop();joinRoom(a.slice(3),PLAYER());return;}
+      if(a.startsWith('inv:')){
+        const f=a.slice(4);
+        try{
+          if(!(R&&R.meta)){stopFriendWatch();await createRoom(PLAYER(),false);}
+          if(!R)return;
+          await db.set('invites/'+f+'/'+db.uid,{name:PLAYER().slice(0,16),room:R.code,t:db.now()});
+          toast('👥 '+t('Pozivnica je poslana: {n}',{n:esc(list[f]||'')}),2500);
+          if(UI.modalKind==='friends')draw();
+        }catch(e){toast(errText(e),3000);}
+      }
+    };
+    const watch=f=>friendOffs.push(db.on('online/'+f,o=>{st[f]=o&&db.now()-(o.t||0)<12*3600000?o:null;draw();}));
+    Object.keys(list).forEach(watch);
+    draw();
   }
 
   /* ---------------- zlatnici (besplatni) ----------------
@@ -904,11 +1044,12 @@ const Online=(function(){
     }catch(e){}
   }
 
-  const API={tick:netTick,send,statusLine,showMenu,onButton,handEndButtons,matchEndButtons,
+  const API={tick:netTick,send,statusLine,showMenu,onButton,handEndButtons,matchEndButtons,showEmo,
     now:()=>db?db.now():Date.now(),
     resultKey:()=>(G.ready||[]).map(x=>x?1:0).join('')+(G.auto||[]).map(x=>x?1:0).join('')+(R&&R.rankChange?JSON.stringify(R.rankChange):'')+(R&&R.stakeChange?JSON.stringify(R.stakeChange):'')};
   resume();
   setTimeout(()=>{if(UI.home&&typeof renderHome==='function')renderHome();},0);
   setTimeout(dailyOnStart,1200);
-  return{showHome,showRanking,showProfile,showCoins,regName:()=>getReg(),coins:()=>{const v=localStorage.getItem('belot.coins');return v==null?null:+v;},leave:()=>leave(true),_state:()=>R,_kick:()=>{if(R&&R.host)hostChanged();}};
+  setTimeout(()=>{if(NetDB.available()&&navigator.onLine!==false)startSocial().catch(e=>console.warn('prijatelji',e));},1500);
+  return{showHome,showRanking,showProfile,showCoins,showFriends,regName:()=>getReg(),coins:()=>{const v=localStorage.getItem('belot.coins');return v==null?null:+v;},leave:()=>leave(true),_state:()=>R,_kick:()=>{if(R&&R.host)hostChanged();}};
 })();
