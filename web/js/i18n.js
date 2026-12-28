@@ -383,6 +383,10 @@ const TR={
 'To si ti. 🙂':["That's you. 🙂",'Das bist du. 🙂',"C'est toi. 🙂",'Sei tu. 🙂','Eres tú. 🙂'],
 '{n} je dodan među prijatelje.':['{n} was added to your friends.','{n} wurde zu deinen Freunden hinzugefügt.','{n} a été ajouté à tes amis.','{n} è stato aggiunto agli amici.','{n} se ha añadido a tus amigos.'],
 'Pozivnica je poslana: {n}':['Invitation sent: {n}','Einladung gesendet: {n}','Invitation envoyée : {n}','Invito inviato: {n}','Invitación enviada: {n}'],
+'Protiv računala':['Against the computer','Gegen den Computer',"Contre l'ordinateur",'Contro il computer','Contra el ordenador'],
+'vježbaj bez pritiska':['practise without pressure','üben ohne Druck','entraîne-toi sans pression','allenati senza pressione','practica sin presión'],
+'pozovi u sobu':['invite to a room','in einen Raum einladen','inviter dans une salle','invita in una stanza','invitar a una sala'],
+'dnevni bonus i reklame':['daily bonus and ads','Tagesbonus und Werbung','bonus quotidien et pubs','bonus giornaliero e pubblicità','bonus diario y anuncios'],
 };
 
 /* ---------------- pravila, puni tekst po jeziku ---------------- */

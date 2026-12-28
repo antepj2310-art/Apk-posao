@@ -39,15 +39,15 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        getWindow().setStatusBarColor(Color.rgb(10, 79, 51));
-        getWindow().setNavigationBarColor(Color.rgb(10, 79, 51));
+        getWindow().setStatusBarColor(Color.rgb(13, 17, 23));
+        getWindow().setNavigationBarColor(Color.rgb(13, 17, 23));
 
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
 
         web = new WebView(this);
-        web.setBackgroundColor(Color.rgb(10, 79, 51));
+        web.setBackgroundColor(Color.rgb(13, 17, 23));
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);      // spremanje igre (localStorage) i Firebase prijava

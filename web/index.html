@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#0a4f33">
+<meta name="theme-color" content="#0d1117">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Belot</title>
@@ -128,7 +128,7 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .langbtn{padding:6px 10px;font-size:14px;width:auto;margin:0}
 #homeBtns .ver{text-align:center;font-size:12px;opacity:.55;margin-top:2px}
 #hand > * + *{margin-left:calc(var(--cw) * -0.4)}
-#hand > *{transition:margin-left .18s}
+#hand > *{transition:margin-left .18s,rotate .18s,translate .18s;rotate:var(--ar,0deg);translate:0 var(--ay,0px);transform-origin:50% 100%}
 #hand .card.focus{transform:translateY(-16px);box-shadow:0 0 0 3px var(--gold),0 6px 12px rgba(0,0,0,.55)}
 #hand.focusing .card.playable:not(.focus){transform:none;box-shadow:0 2px 6px rgba(0,0,0,.45);filter:brightness(.8)}
 #hand .card{transition:transform .15s,filter .15s}
@@ -268,6 +268,100 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
   #panel{top:50%;width:min(80%,420px);max-height:92%;overflow:auto;padding:10px 12px}
   #btnLast{bottom:10px;right:calc(1.5% + 16px)}
 }
+
+/* ================= TEMA: NOĆNA ARENA ================= */
+@font-face{font-family:"Space Grotesk";font-weight:300 700;font-display:swap;src:url(fonts/sg-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C4,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Space Grotesk";font-weight:300 700;font-display:swap;src:url(fonts/sg-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212}
+:root{--gold:#ffc857;--neon:#3ddc97;--red:#ff7b72;--bg:#0d1117;--panel:#161b22;--line:#30363d;--txt:#e6edf3;--mut:#8b98a5;--hd:"Space Grotesk",system-ui,sans-serif}
+html,body{background:var(--bg);color:var(--txt)}
+#app{background:radial-gradient(circle at 85% 0%,#1d3b5c 0%,rgba(13,17,23,0) 45%),radial-gradient(circle at 0% 100%,#173f32 0%,rgba(13,17,23,0) 50%),var(--bg)}
+#topbar{background:rgba(13,17,23,.75);border-bottom:1px solid #21262d}
+#btnMenu{background:var(--panel);border:1px solid var(--line)}
+#scoreTbl{background:var(--panel);border:1px solid var(--line);font-family:var(--hd)}
+#scoreTbl th{background:transparent;color:var(--mut)}
+#scoreTbl th:nth-child(2){color:var(--neon)}#scoreTbl th:nth-child(3){color:var(--red)}
+#scoreTbl tr.tot td{border-top:1px solid var(--line);font-size:16px}
+#trumpInfo{background:var(--panel);border:1px solid var(--line)}
+#table::before{border:1px solid #1f4f3c;border-radius:50% / 20%;background:radial-gradient(ellipse at 50% 50%,#14402f 0%,#0d2a20 55%,#0a1d17 100%);
+  box-shadow:0 0 44px rgba(61,220,151,.14),inset 0 0 50px rgba(0,0,0,.65)}
+#table::after{left:calc(3% + 10px);right:calc(3% + 10px);top:calc(2% + 10px);bottom:calc(1% + 10px);border-radius:50% / 20%;border:1px dashed rgba(61,220,151,.16)}
+.tag{background:rgba(22,27,34,.88);border:1px solid var(--line);font-family:var(--hd)}
+.tag .av{border:2px solid var(--neon);background-color:var(--panel)!important;color:var(--neon)}
+.tag .av.em{background:var(--panel);}
+.tag.active{background:var(--red);color:#0d1117;border-color:var(--red);box-shadow:0 0 18px rgba(255,123,114,.7)}
+.tag.active .av{border-color:#0d1117}
+.tag .dl{background:var(--gold);color:#0d1117}
+.bubble{background:var(--txt);color:#0d1117}
+#btnLast,#btnEmo{background:var(--panel);border:1px solid var(--line)}
+#panel{background:rgba(22,27,34,.97);border:1px solid var(--line);box-shadow:0 12px 34px rgba(0,0,0,.6),0 0 0 1px rgba(61,220,151,.08)}
+.ptitle{font-family:var(--hd)}
+.btn{background:var(--neon);color:#06281a;border-radius:12px;font-family:var(--hd);box-shadow:none}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)!important}
+.btn.gold{background:var(--gold);color:#1a1405}
+.drow{background:rgba(255,255,255,.05)}
+#hand .card.playable{box-shadow:0 0 0 2px var(--neon),0 0 14px rgba(61,220,151,.45)}
+#hand .card.focus{box-shadow:0 0 0 3px var(--neon),0 0 18px rgba(61,220,151,.6)}
+#trick .card.wincard{box-shadow:0 0 0 3px var(--gold),0 0 16px rgba(255,200,87,.6)}
+.tmr.low{color:var(--red)}
+/* prozori */
+#modal{background:rgba(1,4,9,.72)}
+.modal{background:var(--panel);color:var(--txt);border:1px solid var(--line);box-shadow:0 16px 50px rgba(0,0,0,.7)}
+.modal h2{font-family:var(--hd);letter-spacing:.3px}
+.modal h2.sticky{background:var(--panel);box-shadow:0 1px 0 var(--line)}
+.modal .mx{background:#21262d;color:var(--txt);box-shadow:none;border:1px solid var(--line)}
+.modal h3{color:var(--neon);font-family:var(--hd)}
+.modal a{color:var(--neon)}
+.modal [style*="color:#666"],.modal [style*="color:#555"],.modal [style*="color:#888"],.modal [style*="color:#999"]{color:var(--mut)!important}
+.modal [style*="color:#0a4f33"]{color:var(--txt)!important}
+.modal [style*="color:#b8860b"]{color:var(--gold)!important}
+.modal [style*="border:1px solid #ddd"],.modal [style*="border:1px solid #eee"]{border-color:var(--line)!important}
+.modal [style*="border-top:1px solid #eee"]{border-top-color:var(--line)!important}
+.modal [style*="background:#fff6d6"]{background:rgba(255,200,87,.12)!important}
+.modal [style*="background:#eee"]{background:#21262d!important;color:var(--mut)!important}
+.modal [style*="background:#ffd54a"]{background:var(--gold)!important}
+.note,.set small,.lseat small,.lroom small,.or,.frow .fnm small{color:var(--mut)}
+.res th,.res td,.sheet td,.set{border-color:var(--line)}
+.res tr.tot td,.sheet tr.tot td{border-top-color:var(--txt)}
+.res tr.big td{color:var(--neon)}
+.sheet th{background:#21262d;color:var(--txt)}
+.vals td,.vals th{border-color:var(--line)}
+.set select,.fld input{background:#0d1117;color:var(--txt);border:1px solid var(--line)}
+.set input[type=checkbox]{accent-color:var(--neon)}
+.verdict.ok{background:rgba(61,220,151,.15);color:var(--neon)}
+.verdict.bad{background:rgba(255,123,114,.15);color:var(--red)}
+.verdict.draw{background:rgba(255,200,87,.15);color:var(--gold)}
+.verdict{background:rgba(255,255,255,.06)}
+.code{background:#21262d;color:var(--neon);border:1px solid var(--line)}
+.lseat{background:rgba(61,220,151,.08);border-color:rgba(61,220,151,.5);color:var(--txt)}
+.lseat.free{background:transparent;border-color:var(--line);color:var(--mut)}
+.lseat.me{background:var(--neon);color:#06281a;border-color:var(--neon)}
+.lseat.me small,.lseat.me i{color:#06281a}
+.lroom{background:#0d1117;border-color:var(--line)}
+.emogrid button,.avgrid button{background:#21262d;color:var(--txt)}
+.avgrid button.on{border-color:var(--neon);background:rgba(61,220,151,.15)}
+.frow{border-color:var(--line)}.frow .fav{background:#21262d}
+.sbtn{box-shadow:none}
+/* početna */
+#home{background:radial-gradient(circle at 85% 0%,#1d3b5c 0%,rgba(13,17,23,0) 45%),radial-gradient(circle at 0% 100%,#173f32 0%,rgba(13,17,23,0) 50%),var(--bg)}
+#home h1{font-family:var(--hd);font-weight:700;color:#fff;letter-spacing:7px;font-size:52px;text-shadow:0 0 24px rgba(61,220,151,.25)}
+#home .hsub{color:var(--mut);opacity:1;letter-spacing:2px;text-transform:uppercase;font-size:13px}
+#home .hcards{height:120px}#home .hcards img{width:72px}
+#home .hbtns{gap:10px}
+#home .hbtns button{background:var(--panel);border:1px solid var(--line);box-shadow:none;border-radius:16px;color:var(--txt);font-family:var(--hd)}
+#home .hbtns button.gold{background:var(--neon);border-color:var(--neon);color:#06281a;font-size:19px;letter-spacing:1px;box-shadow:0 0 24px rgba(61,220,151,.3)}
+#home .hbtns button.cont{background:var(--gold);border-color:var(--gold);color:#1a1405}
+#home .hbtns .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#home .hbtns .grid button{text-align:left;min-height:72px;padding:10px 14px;font-size:15px}
+#home .hbtns .grid button small{color:var(--mut);opacity:1}
+#home .hbtns .grid button.bonus{background:#1f1a0d;border-color:#5a4a1a;color:var(--gold)}
+#home .hbtns .grid button.bonus small{color:#d9b35a}
+#home .hbtns .links{display:flex;justify-content:space-around;border-top:1px solid #21262d;margin-top:6px;padding-top:4px}
+#home .hbtns .links button{background:none;border:0;color:var(--mut);font-size:14px;font-weight:600;padding:10px 8px}
+#homeBtns .ver{color:var(--mut)}
+#profileBtn{background:var(--panel);border:2px solid var(--neon);color:var(--neon)}
+#profileBtn.on{background:var(--panel);color:var(--neon);border-color:var(--neon)}
+#coinsBtn{background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--gold);font-family:var(--hd);height:42px}
+#toast{background:rgba(22,27,34,.95);border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -496,6 +590,14 @@ function layoutHand(){
   items.forEach((el,i)=>{el.style.marginLeft=i?(slices.get(items[i-1])-wOf(items[i-1])*cw)+'px':'0';});
   // je li svaka karta dovoljno vidljiva (inače prvi dodir na boju samo istakne boju)
   UI.handTight=rest.some(el=>!el.classList.contains('talon')&&slices.get(el)<cw*0.8);
+  // karte u blagom luku velikog polumjera
+  const R=Math.max(1100,W*3),mid=h.offsetWidth/2;
+  const arc=items.map(el=>{const dx=el.offsetLeft-(el.offsetParent===h?0:h.offsetLeft)+el.offsetWidth/2-mid;return Math.asin(Math.max(-1,Math.min(1,dx/R)));});
+  const top=Math.max(...arc.map(a=>R*(1-Math.cos(a))));                // rubne karte ostaju dolje, sredina se diže
+  items.forEach((el,i)=>{
+    el.style.setProperty('--ar',(arc[i]*180/Math.PI).toFixed(2)+'deg');
+    el.style.setProperty('--ay',(R*(1-Math.cos(arc[i]))-top).toFixed(1)+'px');
+  });
 }
 function renderPanel(){
   const pn=$('#panel');
@@ -645,12 +747,15 @@ function renderHome(){
     pb.innerHTML=myAv()?'<span style="font-size:24px">'+myAv()+'</span>':reg?esc(reg.trim().charAt(0).toUpperCase()):'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.6-4.6 4.2-7.4 8.5-7.4s7.9 2.8 8.5 7.4z"/></svg>';}
   const L=LANGS.find(l=>l.code===langCode());
   $('#homeBtns').innerHTML=
-    (cont?'<button class="gold" data-h="continue">▶ '+t('Nastavi igru')+'<small>'+TEAM_NAMES[0]+' '+G.scores[0]+' : '+G.scores[1]+' '+TEAM_NAMES[1]+' · '+t('igra do {n}',{n:G.opts.limit})+'</small></button>':'')+
-    '<button'+(cont?'':' class="gold"')+' data-h="new">'+(cont?t('Nova igra protiv računala'):'▶ '+t('Igraj protiv računala'))+'</button>'+
-    '<button data-h="online">🌐 '+t('Igraj online')+'<small>'+t('s prijateljima, kodom sobe')+'</small></button>'+
-    '<div class="row"><button data-h="rank">🏆 '+t('Rang lista')+'</button><button data-h="friends">👥 '+t('Prijatelji')+'</button></div>'+
-    '<div class="row"><button data-h="rules">📖 '+t('Pravila')+'</button><button data-h="settings">⚙️ '+t('Postavke')+'</button></div>'+
-    '<button class="lang" data-h="lang">'+t('Jezik')+' <span class="flag">'+L.flag+'</span></button>'+
+    (cont?'<button class="gold cont" data-h="continue">▶ '+t('Nastavi igru')+'<small>'+TEAM_NAMES[0]+' '+G.scores[0]+' : '+G.scores[1]+' '+TEAM_NAMES[1]+' · '+t('igra do {n}',{n:G.opts.limit})+'</small></button>':'')+
+    '<button class="gold" data-h="online">'+t('Igraj online').toUpperCase()+'</button>'+
+    '<div class="grid">'+
+      '<button data-h="new">'+(cont?t('Nova igra protiv računala'):t('Protiv računala'))+'<small>'+t('vježbaj bez pritiska')+'</small></button>'+
+      '<button data-h="friends">'+t('Prijatelji')+'<small>'+t('pozovi u sobu')+'</small></button>'+
+      '<button data-h="rank">'+t('Rang lista')+'<small>'+t('pobjede, porazi i bodovi')+'</small></button>'+
+      '<button class="bonus" data-h="coins">'+t('Zlatnici')+'<small>'+t('dnevni bonus i reklame')+'</small></button>'+
+    '</div>'+
+    '<div class="links"><button data-h="rules">'+t('Pravila')+'</button><button data-h="settings">'+t('Postavke')+'</button><button data-h="lang">'+t('Jezik')+' <span class="flag">'+L.flag+'</span></button></div>'+
     (APP_VER?'<div class="ver">'+t('verzija {v}',{v:'1.'+APP_VER})+'</div>':'')+
     (UI.update?'<button class="gold" data-h="update">⬇️ '+t('Nova verzija {v}',{v:UI.update.name})+'<small>'+t('preuzmi i instaliraj preko postojeće')+'</small></button>':'');
 }
