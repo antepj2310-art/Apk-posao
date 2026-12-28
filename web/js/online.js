@@ -95,13 +95,19 @@ const Online=(function(){
     busy(t('Učitavanje soba…'));
     try{await connect();}catch(e){showHome(errText(e));return;}
     stopList();
+    let last=null;
     const draw=list=>{
+      last=list;
       if(UI.modalKind!=='roomlist'&&UI.modalKind!=='busy'){stopList();return;}
       const rooms=Object.entries(list||{}).map(([code,r])=>Object.assign({code},r))
         .filter(r=>r&&r.host&&db.now()-(r.created||0)<ROOM_TTL)
         .sort((a,b)=>(a.status==='lobby'?0:1)-(b.status==='lobby'?0:1)||(b.created||0)-(a.created||0));
+      const TIERS=[['all',t('Sve'),()=>true],['0',t('Bez uloga'),x=>!x],['low',t('Početnici'),x=>x>0&&x<=100],['mid',t('Kafana'),x=>x>=200&&x<=500],['high',t('Majstori'),x=>x>=1000]];
+      const tier=TIERS.find(x=>x[0]===(UI.roomTier||'all'))||TIERS[0];
+      const chips='<div class="tchips">'+TIERS.map(([id,l,f])=>{const n=rooms.filter(r=>f(+r.stake||0)).length;return '<button class="'+(id===tier[0]?'on':'')+'" data-m="tier:'+id+'">'+l+' <small>'+n+'</small></button>';}).join('')+'</div>'+
+        '<p class="note" style="font-size:12px;margin-top:-2px">'+t('Početnici: ulog 50–100 · Kafana: 200–500 · Majstori: 1000 i više')+'</p>';
       let rows='';
-      for(const r of rooms){
+      for(const r of rooms.filter(r=>tier[2](+r.stake||0))){
         const free=4-(r.players||0);
         rows+='<div class="lroom"><div><b>'+esc(r.host)+'</b><small>'+t('{n}/4 igrača',{n:r.players||0})+' · '+(r.status==='lobby'?t('čeka igrače'):t('igra u tijeku'))+
           ' · '+t('do {n}',{n:r.limit||1001})+(r.turnTime?' · '+r.turnTime+' s':'')+(r.stake?' · 🪙 '+r.stake:'')+'</small></div>'+
@@ -109,10 +115,11 @@ const Online=(function(){
       }
       if(!rows)rows='<p class="note" style="text-align:center;padding:14px 0">'+t('Trenutno nema javnih soba.')+'<br>'+t('Napravi svoju javnu sobu pa će je drugi vidjeti ovdje.')+'</p>';
       const sc=UI.modalKind==='roomlist'?($('#modal .modal')||{}).scrollTop:0;
-      openModal('<h2>🏛 Lobby</h2><p class="note">'+t('Javne sobe – popis se sam osvježava. U sobu u tijeku ulaziš na mjesto računala.')+'</p>'+rows+
+      openModal('<h2>🏛 Lobby</h2><p class="note">'+t('Javne sobe – popis se sam osvježava. U sobu u tijeku ulaziš na mjesto računala.')+'</p>'+chips+rows+
         '<div class="btns"><button class="btn gold" data-m="createPub">'+t('Napravi javnu sobu')+'</button><button class="btn ghost" style="color:#0a4f33" data-m="back">'+t('Natrag')+'</button></div>',
         a=>{
-          if(a.startsWith('join:')){stopList();joinRoom(a.slice(5),PLAYER());}
+          if(a.startsWith('tier:')){UI.roomTier=a.slice(5);draw(last);}
+          else if(a.startsWith('join:')){stopList();joinRoom(a.slice(5),PLAYER());}
           else if(a==='createPub'){stopList();createRoom(PLAYER(),true);}
           else{stopList();showHome();}
         },true,'roomlist');
@@ -711,7 +718,7 @@ const Online=(function(){
     if(typeof renderHome==='function'&&UI.home)renderHome();
     let h='<h2>👤 '+t('Profil')+'</h2>'+
       '<h3>'+t('Avatar')+'</h3><div class="avgrid">'+AVATARS.map(a=>'<button data-m="av:'+a+'"'+(a===myAv()?' class="on"':'')+'>'+a+'</button>').join('')+'</div>'+
-      acctBlock(rec)+statsCard(rec)+
+      acctBlock(rec)+'<h3>📊 '+t('Statistika')+'</h3>'+statsLocal()+'<h3>🏆 '+t('Rang')+'</h3>'+statsCard(rec)+
       '<div class="btns"><button class="btn" data-m="close">'+t('Zatvori')+'</button></div>';
     openModal(h,a=>{
       if(a==='close')closeModal();
@@ -761,7 +768,7 @@ const Online=(function(){
     const a=db.acct;
     if(a)return '<div class="note" style="text-align:center;margin:0 0 12px">✔ '+t('Prijavljen kao {n}',{n:'<b>'+esc((rec&&rec.name)||getName())+'</b>'})+'<br><small>'+esc(a.email)+'</small>'+
       '<div class="row2" style="margin-top:8px"><button class="btn ghost" style="color:#0a4f33" data-m="logout">'+t('Odjava')+'</button><button class="btn ghost" style="color:#a33" data-m="delete">'+t('Obriši račun')+'</button></div></div>';
-    return '<div style="border:1px solid #e6c34a;background:#fff8e0;border-radius:12px;padding:10px;margin-bottom:12px;text-align:center">'+
+    return '<div style="border:1px solid #e6c34a;background:rgba(255,200,87,.1);border:1px solid #5a4a1a;border-radius:12px;padding:10px;margin-bottom:12px;text-align:center">'+
       '<div style="font-size:14px">'+t('Rang je zasad spremljen samo na ovom uređaju. Sačuvaj ga računom da ga ne izgubiš i da uđeš na rang listu.')+'</div>'+
       '<div class="row2" style="margin-top:8px"><button class="btn gold" data-m="register">'+t('Registracija')+'</button><button class="btn" data-m="login">'+t('Prijavi se')+'</button></div></div>';
   }
@@ -1051,6 +1058,182 @@ const Online=(function(){
   }
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&db)dailyOnStart();});
 
+
+  /* ---------------- napredak: razine (XP), tjedna liga, izgled, statistika ----------------
+     prog/{uid}: {name, xp, t, lvl, wk, wxp, wt}
+       xp = ukupno iskustvo, t = vrijeme zadnjeg upisa (najviše +150 XP svakih 5 min),
+       lvl = zadnja razina za koju je preuzeta nagrada, wk = broj tjedna, wxp = XP ovaj tjedan,
+       wt = koliko je tjednih ciljeva preuzeto. Pravila baze provjeravaju svaki korak.
+     items/{uid}: {own:{id:true}} – kupljeni izgledi.  Statistika je na uređaju (belot.stats). */
+  const PG=uid=>'prog/'+uid,IT=uid=>'items/'+uid;
+  const XP_WIN=120,XP_DRAW=80,XP_LOSS=50,XP_STEP=150,XP_WAIT=300000;
+  const WEEK=604800000,WEEK0=345600000;               // tjedan počinje u ponedjeljak (UTC)
+  const WEEK_GOALS=[[300,100],[800,250],[1500,500]];  // [XP u tjednu, zlatnici]
+  const wkOf=ms=>Math.floor((ms-WEEK0)/WEEK);
+  const xpFor=L=>50*L*(L-1);                           // XP potreban za razinu L
+  const lvlOf=xp=>{let L=1;while(xpFor(L+1)<=xp)L++;return L;};
+  const lvlReward=L=>Math.min(300,50*L);
+  const THEMES={
+    table:[{id:'arena',n:'Arena',lvl:1,c:'#14402f'},{id:'ocean',n:'Ocean',lvl:3,price:400,c:'#123a5a'},{id:'bordo',n:'Bordo',lvl:5,price:800,c:'#4a1520'},
+      {id:'ljubicasta',n:'Ljubičasta',lvl:8,price:1200,c:'#35215a'},{id:'zlatna',n:'Zlatna',lvl:12,price:2000,c:'#4a3a12'}],
+    back:[{id:'crvena',n:'Crvena',lvl:1,c:'#c62832'},{id:'plava',n:'Plava',lvl:2,price:300,c:'#1f5fbf'},{id:'zelena',n:'Zelena',lvl:4,price:600,c:'#1d8a55'},
+      {id:'crna',n:'Crna',lvl:7,price:1000,c:'#222831'},{id:'zlatna',n:'Zlatna',lvl:10,price:1500,c:'#c9a227'}]};
+  const ls=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}};
+  const lsSet=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+  let P=null,IOWN=null;                               // zadnje poznato stanje prog/items
+  const myXp=()=>((P&&P.xp)||0)+(ls('belot.xpPend',0)||0);
+  function cacheProg(){lsSet('belot.prog',{xp:myXp(),lvl:(P&&P.lvl)||1});if(typeof renderHome==='function'&&UI.home)renderHome();}
+  async function progGet(){P=await db.get(PG(db.uid));cacheProg();return P;}
+  let xpTimer=null;
+  async function syncXp(){
+    clearTimeout(xpTimer);xpTimer=null;
+    const pend=ls('belot.xpPend',0)||0;
+    if(!NetDB.available()||(typeof navigator!=='undefined'&&navigator.onLine===false))return;
+    try{
+      await connect();const p=await progGet(),now=db.now(),wk=wkOf(now),name=(getReg()||PLAYER()).slice(0,16);
+      if(!p){const g=Math.min(pend,XP_STEP);
+        await db.set(PG(db.uid),{name,xp:g,t:db.ts(),lvl:1,wk,wxp:g,wt:0});lsSet('belot.xpPend',pend-g);}
+      else{
+        if(!pend&&p.wk===wk&&p.name===name)return;
+        if(p.t&&now-p.t<XP_WAIT){xpTimer=setTimeout(syncXp,XP_WAIT-(now-p.t)+3000);return;}
+        const g=Math.min(pend,XP_STEP),same=p.wk===wk;
+        await db.set(PG(db.uid),Object.assign({},p,{name,xp:p.xp+g,t:db.ts(),wk,wxp:same?p.wxp+g:g,wt:same?p.wt:0}));
+        lsSet('belot.xpPend',pend-g);
+      }
+      await progGet();
+      if((ls('belot.xpPend',0)||0)>0)xpTimer=setTimeout(syncXp,XP_WAIT+3000);
+    }catch(e){console.warn('xp',e);}
+  }
+  function addXp(n){lsSet('belot.xpPend',(ls('belot.xpPend',0)||0)+n);cacheProg();syncXp();}
+
+  // statistika i XP: index.html zove record() pri svakom prikazu rezultata
+  function record(g){
+    const r=g.result,key=(g.mid||'s')+':'+g.handNo+':'+g.phase;
+    const seen=ls('belot.statKeys',[]);if(seen.includes(key))return;
+    seen.push(key);lsSet('belot.statKeys',seen.slice(-30));
+    const S=Object.assign({games:0,wins:0,losses:0,draws:0,streak:0,best:0,hands:0,called:0,passed:0,stig:0,belot:0,maxDecl:0},ls('belot.stats',{}));
+    if(g.phase==='handEnd'||g.phase==='matchEnd'){
+      if(r&&r.belot){if(teamOf(r.seat)===0)S.belot++;}
+      else if(r&&!(g.phase==='matchEnd'&&seen.includes((g.mid||'s')+':'+g.handNo+':handEnd'))){
+        S.hands++;
+        if(r.callerSeat===0){S.called++;if(r.passed)S.passed++;}
+        if(r.stig&&r.stig[0])S.stig++;
+        S.maxDecl=Math.max(S.maxDecl,(r.declPts&&r.declPts[0])||0);
+      }
+    }
+    if(g.phase==='matchEnd'){
+      S.games++;const w=g.winner;
+      if(w==='draw'){S.draws++;S.streak=0;addXp(XP_DRAW);}
+      else if(w===0){S.wins++;S.streak++;S.best=Math.max(S.best,S.streak);addXp(XP_WIN);}
+      else{S.losses++;S.streak=0;addXp(XP_LOSS);}
+    }
+    lsSet('belot.stats',S);
+    if(NetDB.available()&&db)db.set('stats/'+db.uid,S).catch(()=>{});
+  }
+  function statsLocal(){
+    const S=ls('belot.stats',{}),pc=(a,b)=>b?Math.round(a/b*100)+' %':'–';
+    const cell=(v,l)=>'<div><b>'+v+'</b><small>'+l+'</small></div>';
+    return '<div class="stgrid">'+cell(S.games||0,t('Partije'))+cell(pc(S.wins||0,S.games),t('Pobjede'))+cell(S.best||0,t('Najdulji niz'))+
+      cell(pc(S.passed||0,S.called),t('Prolaz kad zoveš'))+cell(S.stig||0,t('Štiglje'))+cell(S.maxDecl||0,t('Najviše zvanja'))+'</div>'+
+      '<p class="note" style="text-align:center;font-size:12px">'+t('Sve partije s ovog uređaja, i protiv računala i online. Odigrano dijeljenja: {n}, zvao si {c} puta.',{n:S.hands||0,c:S.called||0})+'</p>';
+  }
+
+  // izgled: odabrano se pamti na uređaju
+  function themeSel(){return Object.assign({table:'arena',back:'crvena'},ls('belot.theme',{}));}
+  function applyTheme(){const s=themeSel();document.body.dataset.table=s.table;document.body.dataset.back=s.back;}
+  function owns(kind,it){return !it.price||lvlOf(myXp())>=it.lvl||!!(IOWN&&IOWN[kind+'_'+it.id]);}
+  async function showLook(msg){
+    busy('🎨 '+t('Izgled'));
+    try{await connect();[P,IOWN]=await Promise.all([db.get(PG(db.uid)),db.get(IT(db.uid)+'/own')]);await walletGet();}catch(e){}
+    const sel=themeSel(),L=lvlOf(myXp());
+    const tile=(kind,it)=>{
+      const own=owns(kind,it),on=sel[kind]===it.id;
+      const sw=kind==='table'?'<span class="sw tbl" style="background:radial-gradient(ellipse,'+it.c+' 0%,#0a1612 90%)"></span>':'<span class="sw bk" style="background:repeating-linear-gradient(45deg,'+it.c+' 0 4px,rgba(0,0,0,.35) 4px 8px)"></span>';
+      const act=on?'<em>'+t('Odabrano')+'</em>':own?'<em class="go">'+t('Odaberi')+'</em>':'<em class="lock">'+t('Razina {n}',{n:it.lvl})+(it.price?' · 🪙 '+it.price:'')+'</em>';
+      return '<button class="lk'+(on?' on':'')+(own?'':' locked')+'" data-m="'+(own?'use':'buy')+':'+kind+':'+it.id+'">'+sw+'<b>'+t(it.n)+'</b>'+act+'</button>';
+    };
+    const h='<h2>🎨 '+t('Izgled')+'</h2>'+(msg?'<div class="verdict" style="font-size:14px">'+esc(msg)+'</div>':'')+
+      '<p class="note">'+t('Izgled se otključava novom razinom ili kupuje zlatnicima. Imaš 🪙 {c} · razina {l}.',{c:fmt(W?W.coins:0),l:L})+'</p>'+
+      '<h3>'+t('Stol')+'</h3><div class="lkgrid">'+THEMES.table.map(it=>tile('table',it)).join('')+'</div>'+
+      '<h3>'+t('Poleđina karata')+'</h3><div class="lkgrid">'+THEMES.back.map(it=>tile('back',it)).join('')+'</div>'+
+      '<div class="btns"><button class="btn" data-m="close">'+t('Zatvori')+'</button></div>';
+    openModal(h,a=>{
+      if(a==='close'){closeModal();return;}
+      const [op,kind,id]=a.split(':'),it=THEMES[kind].find(x=>x.id===id);if(!it)return;
+      if(op==='use'){const s=themeSel();s[kind]=id;lsSet('belot.theme',s);applyTheme();showLook();}
+      else buyLook(kind,it);
+    },true,'look');
+  }
+  function buyLook(kind,it){
+    if(!it.price)return;
+    const c=W?W.coins:0;
+    if(c<it.price){toast(t('Nemaš dovoljno zlatnika. Otključava se i na razini {n}.',{n:it.lvl}),3000);return;}
+    openModal('<h2>'+t('Kupiti izgled?')+'</h2><p style="text-align:center">'+t('{n} za {p} zlatnika. Ostaje ti {r}.',{n:'<b>'+t(it.n)+'</b>',p:it.price,r:fmt(c-it.price)})+'</p>'+
+      '<div class="btns row2"><button class="btn ghost" data-m="no">'+t('Odustani')+'</button><button class="btn gold" data-m="yes">'+t('Kupi')+'</button></div>',
+      async a=>{
+        if(a!=='yes'){showLook();return;}
+        try{const w=await walletGet();if(!w||w.coins<it.price)throw new Error(t('Nemaš dovoljno zlatnika.'));
+          await db.update('',{[WL(db.uid)+'/coins']:w.coins-it.price,[IT(db.uid)+'/own/'+kind+'_'+it.id]:true});
+          await walletGet();const s=themeSel();s[kind]=it.id;lsSet('belot.theme',s);applyTheme();toast('🎨 '+t(it.n),2000);showLook();}
+        catch(e){showLook(errText(e));}
+      },false,'confirm');
+  }
+
+  // razine i tjedni ciljevi
+  async function showProgress(msg){
+    if(!NetDB.available()){toast(t('Online igra još nije podešena.'));return;}
+    busy('⭐ '+t('Napredak'));
+    try{await connect();await syncXp();await progGet();}catch(e){closeModal();toast(errText(e),3000);return;}
+    const xp=myXp(),L=lvlOf(xp),claimed=(P&&P.lvl)||1,a=xpFor(L),b=xpFor(L+1);
+    const wk=wkOf(db.now()),wxp=P&&P.wk===wk?P.wxp:0,wt=P&&P.wk===wk?P.wt:0,left=WEEK0+(wk+1)*WEEK-db.now();
+    const nextL=claimed+1,canL=P&&xpFor(nextL)<=P.xp;
+    let h='<h2>⭐ '+t('Napredak')+'</h2>'+(msg?'<div class="verdict" style="font-size:14px">'+esc(msg)+'</div>':'')+
+      '<div class="lvbig"><span>'+L+'</span><div><b>'+t('Razina {n}',{n:L})+'</b><small>'+t('{a} / {b} XP do razine {n}',{a:fmt(xp),b:fmt(b),n:L+1})+'</small><i><u style="width:'+Math.min(100,(xp-a)/(b-a)*100).toFixed(1)+'%"></u></i></div></div>'+
+      '<p class="note">'+t('Svaka partija daje iskustvo: pobjeda {w} XP, neriješeno {d}, poraz {l}. Nova razina donosi zlatnike i otključava izgled.',{w:XP_WIN,d:XP_DRAW,l:XP_LOSS})+'</p>';
+    if(canL)h+='<div class="btns"><button class="btn gold" data-m="lvl">🎁 '+t('Preuzmi nagradu za razinu {n}: +{c} 🪙',{n:nextL,c:lvlReward(nextL)})+'</button></div>';
+    const unl=[...THEMES.table.map(x=>['table',x]),...THEMES.back.map(x=>['back',x])].filter(([k,x])=>x.lvl>L).sort((p,q)=>p[1].lvl-q[1].lvl)[0];
+    if(unl)h+='<p class="note" style="text-align:center">'+t('Sljedeće otključavanje: {n} na razini {l}',{n:'<b>'+t(unl[1].n)+'</b> ('+(unl[0]==='table'?t('stol'):t('poleđina'))+')',l:unl[1].lvl})+'</p>';
+    if((ls('belot.xpPend',0)||0)>0)h+='<p class="note" style="text-align:center;font-size:12px">'+t('Dio iskustva još se upisuje (najviše {n} XP svakih 5 minuta).',{n:XP_STEP})+'</p>';
+    h+='<h3>🏅 '+t('Tjedni ciljevi')+'</h3><p class="note">'+t('Ovaj tjedan: {x} XP · do kraja tjedna {d} d {h} h',{x:wxp,d:Math.floor(left/DAY),h:Math.floor(left%DAY/3600000)})+'</p>';
+    WEEK_GOALS.forEach(([need,c],i)=>{
+      const done=i<wt,can=!done&&i===wt&&wxp>=need;
+      h+='<div class="wgoal'+(done?' done':'')+'"><div><b>'+t('{n} XP u tjednu',{n:need})+'</b><i><u style="width:'+Math.min(100,wxp/need*100).toFixed(0)+'%"></u></i></div>'+
+        (done?'<span>✓</span>':can?'<button class="btn gold" data-m="week">+'+c+' 🪙</button>':'<span class="c">+'+c+' 🪙</span>')+'</div>';
+    });
+    h+='<div class="btns"><button class="btn" data-m="league">🏆 '+t('Tjedna liga')+'</button><button class="btn ghost" data-m="close">'+t('Zatvori')+'</button></div>';
+    openModal(h,a=>{
+      if(a==='close')closeModal();else if(a==='league')showLeague();
+      else if(a==='lvl')claimLvl();else if(a==='week')claimWeek();
+    },true,'progress');
+  }
+  async function claimLvl(){
+    try{const p=await progGet(),w=await walletGet();if(!p||!w)throw new Error(t('Pričekaj trenutak…'));
+      const L=p.lvl+1;if(xpFor(L)>p.xp)throw new Error(t('Još nemaš dovoljno iskustva.'));
+      await db.update('',{[PG(db.uid)+'/lvl']:L,[WL(db.uid)+'/coins']:w.coins+lvlReward(L)});
+      await walletGet();await progGet();toast('⭐ '+t('Razina {n}',{n:L})+' · +'+lvlReward(L)+' 🪙',2500);showProgress();
+    }catch(e){showProgress(errText(e));}
+  }
+  async function claimWeek(){
+    try{const p=await progGet(),w=await walletGet(),wk=wkOf(db.now());if(!p||!w||p.wk!==wk)throw new Error(t('Pričekaj trenutak…'));
+      const g=WEEK_GOALS[p.wt];if(!g||p.wxp<g[0])throw new Error(t('Cilj još nije ispunjen.'));
+      await db.update('',{[PG(db.uid)+'/wt']:p.wt+1,[WL(db.uid)+'/coins']:w.coins+g[1]});
+      await walletGet();await progGet();toast('🏅 +'+g[1]+' 🪙',2500);showProgress();
+    }catch(e){showProgress(errText(e));}
+  }
+  async function showLeague(){
+    if(!NetDB.available()){toast(t('Online igra još nije podešena.'));return;}
+    busy('🏆 '+t('Tjedna liga'));
+    let top=[];try{await connect();await syncXp();top=await db.top('prog','wxp',100);}catch(e){closeModal();toast(errText(e),3000);return;}
+    const wk=wkOf(db.now()),list=top.filter(p=>p.wk===wk&&p.wxp>0).slice(0,30),left=WEEK0+(wk+1)*WEEK-db.now();
+    const me=list.findIndex(p=>p.id===db.uid);
+    let h='<h2>🏆 '+t('Tjedna liga')+'</h2><p class="note" style="text-align:center">'+t('Najviše iskustva ovaj tjedan. Nova liga počinje u ponedjeljak – još {d} d {h} h.',{d:Math.floor(left/DAY),h:Math.floor(left%DAY/3600000)})+'</p>';
+    if(!list.length)h+='<p class="note" style="text-align:center;padding:12px 0">'+t('Ovaj tjedan još nitko nije odigrao partiju. Budi prvi!')+'</p>';
+    else h+='<div class="lglist">'+list.map((p,i)=>'<div class="lgrow'+(p.id===db.uid?' me':'')+'"><span class="pos'+(i<3?' t'+i:'')+'">'+(i+1)+'</span><b>'+esc(p.name||t('Igrač'))+'</b><span class="xp">'+fmt(p.wxp)+' XP</span></div>').join('')+'</div>';
+    if(me<0)h+='<p class="note" style="text-align:center">'+t('Odigraj partiju da uđeš u ligu.')+'</p>';
+    h+='<div class="btns"><button class="btn" data-m="prog">⭐ '+t('Moj napredak')+'</button><button class="btn ghost" data-m="close">'+t('Zatvori')+'</button></div>';
+    openModal(h,a=>{if(a==='prog')showProgress();else closeModal();},true,'league');
+  }
+  applyTheme();
   // nakon ponovnog otvaranja aplikacije vrati se u sobu
   async function resume(){
     const code=store().getItem('belot.room');
@@ -1068,7 +1251,7 @@ const Online=(function(){
     endInfo,resultKey:()=>(G.ready||[]).map(x=>x?1:0).join('')+(G.auto||[]).map(x=>x?1:0).join('')+(R&&R.rankChange?JSON.stringify(R.rankChange):'')+(R&&R.stakeChange?JSON.stringify(R.stakeChange):'')};
   resume();
   setTimeout(()=>{if(UI.home&&typeof renderHome==='function')renderHome();},0);
-  setTimeout(dailyOnStart,1200);
+  setTimeout(dailyOnStart,1200);setTimeout(syncXp,2500);
   setTimeout(()=>{if(NetDB.available()&&navigator.onLine!==false)startSocial().catch(e=>console.warn('prijatelji',e));},1500);
-  return{showHome,showRanking,showProfile,showCoins,showFriends,regName:()=>getReg(),coins:()=>{const v=localStorage.getItem('belot.coins');return v==null?null:+v;},leave:()=>leave(true),_state:()=>R,_kick:()=>{if(R&&R.host)hostChanged();}};
+  return{showHome,showRanking,showProfile,showCoins,showFriends,showProgress,showLeague,showLook,record,applyTheme,syncXp,regName:()=>getReg(),coins:()=>{const v=localStorage.getItem('belot.coins');return v==null?null:+v;},leave:()=>leave(true),_state:()=>R,_kick:()=>{if(R&&R.host)hostChanged();}};
 })();

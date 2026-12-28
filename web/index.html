@@ -436,6 +436,52 @@ html,body{background:var(--bg);color:var(--txt)}
 .rtiles .gold{background:#1f1a0d;border-color:#5a4a1a}.rtiles .gold small{color:#d9b35a}.rtiles .gold b{color:var(--gold)}
 .rtiles .up{background:rgba(61,220,151,.08);border-color:rgba(61,220,151,.4)}.rtiles .up b{color:var(--neon)}
 .rtiles .down{background:rgba(255,123,114,.07);border-color:rgba(255,123,114,.4)}.rtiles .down b{color:var(--red)}
+
+/* razina, liga, izgled, statistika */
+#lvlBtn{position:absolute;top:calc(env(safe-area-inset-top) + 66px);left:14px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--txt);display:flex;align-items:center;gap:7px;padding:0 10px 0 4px;font-family:var(--hd)}
+#lvlBtn b{width:26px;height:26px;border-radius:8px;background:var(--neon);color:#06281a;display:flex;align-items:center;justify-content:center;font-size:14px}
+#lvlBtn span{font-size:11px;color:var(--mut);text-align:left;line-height:1}
+#lvlBtn i{display:block;width:54px;height:4px;border-radius:2px;background:#21262d;margin-top:4px;overflow:hidden}
+#lvlBtn u,.lvbig u,.wgoal u{display:block;height:100%;background:var(--neon);text-decoration:none;border-radius:inherit}
+.lvbig{display:flex;align-items:center;gap:14px;padding:12px;border-radius:14px;background:#0d1117;border:1px solid var(--line);margin-bottom:8px}
+.lvbig>span{width:58px;height:58px;border-radius:16px;background:var(--neon);color:#06281a;font:700 28px var(--hd);display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 0 20px rgba(61,220,151,.35)}
+.lvbig>div{flex:1;min-width:0}.lvbig b{font:700 18px var(--hd)}.lvbig small{display:block;color:var(--mut);font-size:12px;margin:2px 0 6px}
+.lvbig i,.wgoal i{display:block;height:8px;border-radius:4px;background:#21262d;overflow:hidden}
+.wgoal{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;background:#0d1117;border:1px solid var(--line);margin-bottom:6px}
+.wgoal>div{flex:1}.wgoal b{display:block;font-size:14px;margin-bottom:5px}
+.wgoal .btn{padding:8px 12px;font-size:14px}.wgoal span{font-weight:700;color:var(--neon);min-width:54px;text-align:center}.wgoal span.c{color:var(--mut);font-size:13px}
+.wgoal.done{opacity:.6}
+.lglist{display:flex;flex-direction:column;gap:4px}
+.lgrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#0d1117}
+.lgrow.me{border:1px solid var(--neon);background:rgba(61,220,151,.08)}
+.lgrow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.lgrow .pos{width:26px;height:26px;border-radius:50%;background:#21262d;display:flex;align-items:center;justify-content:center;font:700 13px var(--hd);color:var(--mut)}
+.lgrow .pos.t0{background:var(--gold);color:#1a1405}.lgrow .pos.t1{background:#c0c6cf;color:#111}.lgrow .pos.t2{background:#b87333;color:#111}
+.lgrow .xp{font:700 14px var(--hd);color:var(--neon)}
+.lkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.lk{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 4px;border-radius:12px;border:1px solid var(--line);background:#0d1117;color:var(--txt)}
+.lk.on{border-color:var(--neon);box-shadow:0 0 0 1px var(--neon)}
+.lk b{font-size:13px}.lk em{font-style:normal;font-size:11px;color:var(--neon)}.lk em.lock{color:var(--mut)}.lk em.go{color:var(--txt)}
+.lk.locked .sw{filter:grayscale(.6) brightness(.6)}
+.sw{display:block;border-radius:8px}.sw.tbl{width:70px;height:44px;border-radius:50%/40%;border:1px solid rgba(255,255,255,.15)}
+.sw.bk{width:32px;height:46px;border:2px solid #fff;border-radius:5px}
+.stgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stgrid div{text-align:center;padding:8px 2px;border-radius:10px;background:#0d1117;border:1px solid var(--line)}
+.stgrid b{display:block;font:700 18px var(--hd)}.stgrid small{font-size:11px;color:var(--mut)}
+.tchips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:0 -2px}
+.tchips button{flex:none;height:34px;padding:0 12px;border-radius:17px;border:1px solid var(--line);background:#0d1117;color:var(--txt);font-size:13px;font-weight:600}
+.tchips button.on{border-color:var(--neon);color:var(--neon);background:rgba(61,220,151,.1)}
+.tchips small{color:var(--mut);font-weight:400}
+/* teme stola */
+body[data-table=ocean] #table::before{background:radial-gradient(ellipse at 50% 50%,#173f66 0%,#0d2a45 55%,#09182a 100%);border-color:#24507a;box-shadow:0 0 44px rgba(80,160,255,.16),inset 0 0 50px rgba(0,0,0,.65)}
+body[data-table=bordo] #table::before{background:radial-gradient(ellipse at 50% 50%,#5a1a28 0%,#3a0f19 55%,#220810 100%);border-color:#6a2534;box-shadow:0 0 44px rgba(255,90,110,.14),inset 0 0 50px rgba(0,0,0,.65)}
+body[data-table=ljubicasta] #table::before{background:radial-gradient(ellipse at 50% 50%,#3f2670 0%,#29184c 55%,#170d2c 100%);border-color:#4c3380;box-shadow:0 0 44px rgba(160,110,255,.16),inset 0 0 50px rgba(0,0,0,.65)}
+body[data-table=zlatna] #table::before{background:radial-gradient(ellipse at 50% 50%,#54431a 0%,#352a10 55%,#1d1708 100%);border-color:#7a6224;box-shadow:0 0 44px rgba(255,200,87,.2),inset 0 0 50px rgba(0,0,0,.65)}
+/* poleđine */
+body[data-back=plava] .card.back{background:repeating-linear-gradient(45deg,#1f5fbf 0 6px,#16468f 6px 12px)}body[data-back=plava] .backs i{background:repeating-linear-gradient(45deg,#1f5fbf 0 4px,#16468f 4px 8px)}
+body[data-back=zelena] .card.back{background:repeating-linear-gradient(45deg,#1d8a55 0 6px,#136640 6px 12px)}body[data-back=zelena] .backs i{background:repeating-linear-gradient(45deg,#1d8a55 0 4px,#136640 4px 8px)}
+body[data-back=crna] .card.back{background:repeating-linear-gradient(45deg,#2b313b 0 6px,#161a20 6px 12px)}body[data-back=crna] .backs i{background:repeating-linear-gradient(45deg,#2b313b 0 4px,#161a20 4px 8px)}
+body[data-back=zlatna] .card.back{background:repeating-linear-gradient(45deg,#d4ad3a 0 6px,#a8841f 6px 12px)}body[data-back=zlatna] .backs i{background:repeating-linear-gradient(45deg,#d4ad3a 0 4px,#a8841f 4px 8px)}
 </style>
 </head>
 <body>
@@ -467,6 +513,7 @@ html,body{background:var(--bg);color:var(--txt)}
 <div id="home" hidden>
   <button id="profileBtn" data-h="profile" aria-label="Profil"></button>
   <button id="coinsBtn" data-h="coins" aria-label="Zlatnici"></button>
+  <button id="lvlBtn" data-h="progress" aria-label="Razina"></button>
   <div class="hwrap">
     <div class="hcards" id="homeFan"><img src="cards/SA.webp" alt="" style="transform:translateX(-50%) rotate(-24deg)"><img src="cards/DK.webp" alt="" style="transform:translateX(-50%) rotate(-12deg)"><img src="cards/CQ.webp" alt="" style="transform:translateX(-50%) rotate(0deg)"><img src="cards/HJ.webp" alt="" style="transform:translateX(-50%) rotate(12deg)"><img src="cards/S10.webp" alt="" style="transform:translateX(-50%) rotate(24deg)"></div>
     <h1>BELOT</h1>
@@ -818,6 +865,9 @@ function renderHome(){
   const pb=$('#profileBtn'),reg=typeof Online!=='undefined'&&Online.regName?Online.regName():'';
   if(pb){pb.classList.toggle('on',!!reg);pb.setAttribute('aria-label',t('Profil'));
     const cb=$('#coinsBtn'),cn=typeof Online!=='undefined'&&Online.coins?Online.coins():null;
+    const lb=$('#lvlBtn');if(lb){let pr={};try{pr=JSON.parse(localStorage.getItem('belot.prog'))||{};}catch(e){}
+      const xp=pr.xp||0;let L=1;while(50*(L+1)*L<=xp)L++;const a0=50*L*(L-1),b0=50*(L+1)*L;
+      lb.innerHTML='<b>'+L+'</b><span>'+t('Razina')+'<i><u style="width:'+Math.min(100,(xp-a0)/(b0-a0)*100).toFixed(0)+'%"></u></i></span>';lb.setAttribute('aria-label',t('Razina {n}',{n:L}));}
     if(cb){cb.setAttribute('aria-label',t('Zlatnici'));cb.innerHTML='🪙 '+(cn==null?'–':Number(cn).toLocaleString(langCode()==='en'?'en-GB':langCode()));}
     pb.innerHTML=myAv()?'<span style="font-size:24px">'+myAv()+'</span>':reg?esc(reg.trim().charAt(0).toUpperCase()):'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.6-4.6 4.2-7.4 8.5-7.4s7.9 2.8 8.5 7.4z"/></svg>';}
   const L=LANGS.find(l=>l.code===langCode());
@@ -829,6 +879,8 @@ function renderHome(){
       '<button data-h="friends">'+t('Prijatelji')+'<small>'+t('pozovi u sobu')+'</small></button>'+
       '<button data-h="rank">'+t('Rang lista')+'<small>'+t('pobjede, porazi i bodovi')+'</small></button>'+
       '<button class="bonus" data-h="coins">'+t('Zlatnici')+'<small>'+t('dnevni bonus i reklame')+'</small></button>'+
+      '<button data-h="league">'+t('Tjedna liga')+'<small>'+t('ciljevi i nagrade')+'</small></button>'+
+      '<button data-h="look">'+t('Izgled')+'<small>'+t('stol i poleđina karata')+'</small></button>'+
     '</div>'+
     '<div class="links"><button data-h="rules">'+t('Pravila')+'</button><button data-h="settings">'+t('Postavke')+'</button><button data-h="lang">'+t('Jezik')+' <span class="flag">'+L.flag+'</span></button></div>'+
     (APP_VER?'<div class="ver">'+t('verzija {v}',{v:'1.'+APP_VER})+'</div>':'')+
@@ -869,6 +921,9 @@ $('#home').addEventListener('click',e=>{
   else if(a==='profile')Online.showProfile();
   else if(a==='coins')Online.showCoins();
   else if(a==='friends')Online.showFriends();
+  else if(a==='progress')Online.showProgress();
+  else if(a==='league')Online.showLeague();
+  else if(a==='look')Online.showLook();
   else if(a==='rules')showRules();
   else if(a==='settings')showSettings();
 });
@@ -888,6 +943,7 @@ function showResult(force){
   if(!force&&UI.resultKey===key&&modalOpen())return;
   if(!force&&NET&&modalOpen()&&UI.modalKind!=='result'&&UI.modalKind!=='lobby')return; // korisnik gleda nešto drugo (npr. bodovnu listu)
   UI.resultKey=key;
+  if(typeof Online!=='undefined'&&Online.record)try{Online.record(G);}catch(e){console.warn(e);}
   const r=G.result;let html='';
   if(r&&r.belot){
     html='<div class="big-title">BELOT!</div><div class="verdict '+(teamOf(r.seat)===0?'ok':'bad')+'">'+(r.seat===0?t('Imaš 8 karata u nizu'):t('{n} ima 8 karata u nizu',{n:nm(r.seat)}))+' '+suitSpan(r.decl.suit)+'<br>'+(teamOf(r.seat)===0?t('MI smo odmah pobijedili!'):t('ONI su odmah pobijedili!'))+'</div><div class="dcards" style="justify-content:center">'+r.decl.cards.map(c=>cardHTML(c,'sm')).join('')+'</div>';
