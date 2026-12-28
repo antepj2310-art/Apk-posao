@@ -103,7 +103,7 @@ const Online=(function(){
       for(const r of rooms){
         const free=4-(r.players||0);
         rows+='<div class="lroom"><div><b>'+esc(r.host)+'</b><small>'+t('{n}/4 igrača',{n:r.players||0})+' · '+(r.status==='lobby'?t('čeka igrače'):t('igra u tijeku'))+
-          ' · '+t('do {n}',{n:r.limit||1001})+(r.turnTime?' · '+r.turnTime+' s':'')+'</small></div>'+
+          ' · '+t('do {n}',{n:r.limit||1001})+(r.turnTime?' · '+r.turnTime+' s':'')+(r.stake?' · 🪙 '+r.stake:'')+'</small></div>'+
           (free>0?'<button class="btn" data-m="join:'+esc(r.code)+'">'+t('Uđi')+'</button>':'<span class="full">'+t('puna')+'</span>')+'</div>';
       }
       if(!rows)rows='<p class="note" style="text-align:center;padding:14px 0">'+t('Trenutno nema javnih soba.')+'<br>'+t('Napravi svoju javnu sobu pa će je drugi vidjeti ovdje.')+'</p>';
@@ -132,7 +132,8 @@ const Online=(function(){
       if(!code)throw new Error(t('Pokušaj ponovno.'));
       const rules={};const src=Object.assign({},DEFAULT_RULES,SETTINGS);
       for(const k of RULE_KEYS)rules[k]=src[k];
-      await db.set('rooms/'+code+'/meta',{host:db.uid,status:'lobby',created:db.now(),public:!!isPublic,rules,seats:{s0:{uid:db.uid,name}}});
+      await walletGet().catch(()=>null);
+      await db.set('rooms/'+code+'/meta',{host:db.uid,status:'lobby',created:db.now(),public:!!isPublic,rules,stake:0,seats:{s0:mySeat(name)}});
       await db.update('rooms/'+code,{state:null,hands:null,hostdata:null,actions:null});
       await enterRoom(code);
     }catch(e){showHome(errText(e));}
@@ -145,10 +146,12 @@ const Online=(function(){
         const m=await db.get('rooms/'+code+'/meta');
         if(!m)throw new Error(t('Soba {c} ne postoji.',{c:code}));
         const s=seatOfUid(m,db.uid);
-        if(s>=0){if(m.seats['s'+s].name!==name)await db.set('rooms/'+code+'/meta/seats/s'+s,{uid:db.uid,name});break;}
+        if(s>=0){if(m.seats['s'+s].name!==name)await db.set('rooms/'+code+'/meta/seats/s'+s,mySeat(name));break;}
+        const S=+m.stake||0;
+        if(S>0){const w=await walletGet().catch(()=>null);if(!w||w.coins<2*S)throw new Error(t('Za ovu sobu trebaš barem {n} zlatnika (ulog {s} smije biti najviše pola tvojih zlatnika).',{n:2*S,s:S}));}
         const free=[2,1,3,0].filter(i=>!seatsOf(m)[i]);
         if(!free.length)throw new Error(t('Soba {c} je puna.',{c:code}));
-        try{await db.set('rooms/'+code+'/meta/seats/s'+free[0],{uid:db.uid,name});break;}
+        try{await db.set('rooms/'+code+'/meta/seats/s'+free[0],mySeat(name));break;}
         catch(e){if(attempt>=2)throw e;}   // netko je istovremeno sjeo na to mjesto
       }
       await enterRoom(code);
@@ -239,6 +242,7 @@ const Online=(function(){
       '<p class="note" style="text-align:center">'+(isRankedRoom(m)?'🏆 '+t('Rangirana partija: rezultat se upisuje u rang.'):t('Ova partija se ne broji za rang (broje se samo javne sobe s četiri igrača).'))+'</p>'+
       '<h3>'+t('Pravila')+(host?'':' <small style="color:#666;font-weight:400">('+t('bira domaćin')+')</small>')+'</h3>'+
       '<div class="set"><span>'+t('Javna soba')+'<small>'+t('vidi se u lobbyju; inače se ulazi samo kodom')+'</small></span><input type="checkbox" data-pub'+(m.public?' checked':'')+(host?'':' disabled')+'></div>'+
+      stakeRow(m,host)+
       '<div class="set"><span>'+t('Igra se do')+'</span>'+sel('limit',[[501,'501'],[701,'701'],[1001,'1001']])+'</div>'+
       '<div class="set"><span>'+t('Računalni igrači')+'</span>'+sel('level',[['easy',t('Lagano')],['hard',t('Jako')]])+'</div>'+
       '<div class="set"><span>'+t('Vrijeme za potez')+'<small>'+t('kad istekne, računalo odigra slabiji potez')+'</small></span>'+sel('turnTime',[[0,t('Bez ograničenja')],[20,'20 s'],[30,'30 s'],[60,'60 s']])+'</div>'+
@@ -253,6 +257,9 @@ const Online=(function(){
     if(scroll)$('#modal .modal').scrollTop=scroll;
     const pub=$('#modal [data-pub]');
     if(host&&pub)pub.addEventListener('change',()=>db.update(R.P+'meta',{public:pub.checked}).catch(e=>toast(errText(e))));
+    const sk=$('#modal [data-stake]');
+    if(host&&sk)sk.addEventListener('change',()=>db.update(R.P+'meta',{stake:parseInt(sk.value,10)||0}).catch(e=>toast(errText(e))));
+    syncSeatCoins();
     if(host)$$('#modal [data-r]').forEach(el=>el.addEventListener('change',()=>{
       const k=el.dataset.r;let v=el.type==='checkbox'?el.checked:el.value;
       if(k==='limit'||k==='turnTime')v=parseInt(v,10);
@@ -263,8 +270,15 @@ const Online=(function(){
     if(a.startsWith('seat')){
       const i=+a.slice(4),m=R.meta,my=seatOfUid(m,R.uid);
       if(i===my||seatsOf(m)[i])return;
-      db.update(R.P+'meta/seats',{['s'+i]:{uid:R.uid,name:PLAYER()},['s'+my]:null}).catch(e=>toast(errText(e)));
-    }else if(a==='start')hostStart();
+      db.update(R.P+'meta/seats',{['s'+i]:mySeat(),['s'+my]:null}).catch(e=>toast(errText(e)));
+    }else if(a==='start'){
+      const m=R.meta,S=+m.stake||0,seats=seatsOf(m);
+      if(S>0&&seats.every(Boolean)){
+        const poor=seats.find(s=>typeof s.coins!=='number'||s.coins<2*S);
+        if(poor){toast(t('{n} nema dovoljno zlatnika za ulog {s} (ulog smije biti najviše pola zlatnika).',{n:esc(poor.name),s:S}),3500);return;}
+      }
+      hostStart();
+    }
     else if(a==='share')shareCode();
     else if(a==='leave')confirmLeave();
   }
@@ -290,6 +304,7 @@ const Online=(function(){
     let hand=[];
     try{const h=JSON.parse(R.handStr||'null');if(h&&h.mid===pub.mid&&h.handNo===pub.handNo)hand=h.hand||[];}catch(e){}
     if(pub.ranked&&Array.isArray(pub.uids)&&pub.uids[me]===R.uid){if(pub.phase==='matchEnd')rankFinish(pub,me);else rankStart(pub,me);}
+    if(pub.stake&&Array.isArray(pub.uids)&&pub.uids[me]===R.uid){if(pub.phase==='matchEnd')stakeFinish(pub);else stakeStart(pub);}
     const V=toView(pub,me,hand);
     V.auto=pub.auto?[0,1,2,3].map(i=>pub.auto[(i+me)%4]):[false,false,false,false];
     applyView(V);
@@ -333,14 +348,18 @@ const Online=(function(){
     return h+'<button class="btn ghost" style="color:#0a4f33" data-m="sheet">'+t('Bodovna lista')+'</button></div>';
   }
   function matchEndButtons(){
-    let h=rankLine()+'<div class="btns">';
+    let h=rankLine()+stakeLine()+'<div class="btns">';
     if(R.meta.host===R.uid)h+='<button class="btn gold" data-m="again">'+t('Nova partija')+'</button><button class="btn" data-m="lobby">'+t('Natrag u čekaonicu')+'</button>';
     else h+='<p class="note" style="text-align:center">'+t('Domaćin može pokrenuti novu partiju.')+'</p>';
     return h+'<button class="btn ghost" style="color:#0a4f33" data-m="sheet">'+t('Bodovna lista')+'</button><button class="btn ghost" style="color:#0a4f33" data-m="leave">'+t('Izađi iz sobe')+'</button></div>';
   }
   function onButton(a){
     if(a==='next')send('ready',{});
-    else if(a==='again')hostRematch();
+    else if(a==='again'){
+      // s ulogom se nova partija pokreće iz čekaonice, gdje se provjere zlatnici svih igrača
+      if((+R.meta.stake||0)>0){hostToLobby();toast(t('Provjeri zlatnike igrača pa pokreni novu partiju.'),3000);}
+      else hostRematch();
+    }
     else if(a==='lobby')hostToLobby();
     else if(a==='leave')confirmLeave();
   }
@@ -382,7 +401,7 @@ const Online=(function(){
     const m=R&&R.meta;if(!m||!m.public)return null;
     const seats=seatsOf(m),hs=seats.find(s=>s&&s.uid===m.host);
     return{host:hs?String(hs.name).slice(0,16):t('Domaćin'),players:seats.filter(Boolean).length,status:m.status,
-      limit:(m.rules&&m.rules.limit)||1001,turnTime:(m.rules&&m.rules.turnTime)||0,created:m.created||db.now()};
+      limit:(m.rules&&m.rules.limit)||1001,turnTime:(m.rules&&m.rules.turnTime)||0,stake:+m.stake||0,created:m.created||db.now()};
   }
   function syncLobby(){
     const H=R&&R.host;if(!H)return;
@@ -440,8 +459,15 @@ const Online=(function(){
     const g=R.host.g;
     const pub=publicOf(g);pub.auto=[0,1,2,3].map(isAuto);
     if(g.ranked){pub.ranked=true;pub.uids=g.uids;}
+    if(g.stake){pub.stake=g.stake;pub.uids=g.uids;}
     const ps=JSON.stringify(pub);
     const up=Object.assign({state:ps,hostdata:JSON.stringify(g)},extra||{});
+    // ishod uloga: w = pobjeda (+2× ulog natrag), v = poništeno (ulog natrag), l = poraz
+    if(g.stake&&g.phase==='matchEnd'){
+      const full=pub.auto.every(a=>!a),res={};
+      g.uids.forEach((u,s)=>{if(u)res[u]=(g.winner==='draw'||!full)?'v':(g.winner===s%2?'w':'l');});
+      up['coinres/'+g.mid]=res;
+    }
     seatsOf(R.meta).forEach((st,s)=>{if(st)up['hands/'+st.uid]=JSON.stringify({mid:g.mid,handNo:g.handNo,hand:(g.hands&&g.hands[s])||[]});});
     db.update('rooms/'+R.code,up).catch(e=>toast(errText(e)));
     // domaćin ne čeka povratak iz baze
@@ -522,6 +548,60 @@ const Online=(function(){
     db.update('rooms/'+R.code,{'meta/status':'lobby',state:null,hostdata:null,hands:null}).catch(e=>toast(errText(e)));
   }
 
+  /* ---------------- ulozi zlatnika ----------------
+     meta.stake = ulog po igraču (0 = bez uloga). Vrijedi samo kad su za stolom 4 igrača.
+     Ulog smije biti najviše pola igračevih zlatnika (pravilo baze: coins >= 2×ulog).
+     Početak partije: svatko sam uplati ulog (wallet.pending = {room, mid, stake}).
+     Kraj: domaćin upiše rooms/{kod}/coinres/{mid}/{uid} = w|l|v, a igrač si isplati
+     w → 2× ulog (dobitak +ulog), v → ulog natrag (netko je izašao ili neriješeno), l → ništa. */
+  const STAKES=[0,50,100,200,500,1000,2000];
+  function mySeat(name){const o={uid:db.uid,name:name||PLAYER()};if(W&&typeof W.coins==='number')o.coins=W.coins;return o;}
+  function syncSeatCoins(){
+    if(!R||!R.meta||R.meta.status!=='lobby'||!W)return;
+    const s=seatOfUid(R.meta,R.uid);if(s<0)return;
+    const cur=seatsOf(R.meta)[s];
+    if(cur&&cur.coins!==W.coins)db.set(R.P+'meta/seats/s'+s,Object.assign({},cur,{coins:W.coins})).catch(()=>{});
+  }
+  function stakeRow(m,host){
+    const S=+m.stake||0,seats=seatsOf(m),min=Math.min(...seats.filter(Boolean).map(s=>typeof s.coins==='number'?s.coins:0));
+    const opts=STAKES.map(v=>'<option value="'+v+'"'+(v===S?' selected':'')+(v&&v*2>min&&v!==S?' disabled':'')+'>'+(v?'🪙 '+v:t('Bez uloga'))+'</option>').join('');
+    let note=t('Pobjednici dobivaju ulog, poraženi ga gube. Najviše pola zlatnika igrača s najmanje zlatnika.');
+    if(S&&!seats.every(Boolean))note='⚠ '+t('Ulog vrijedi samo kad su za stolom četiri igrača – s računalom se igra bez uloga.');
+    return '<div class="set"><span>🪙 '+t('Ulog')+'<small>'+note+'</small></span><select data-stake'+(host?'':' disabled')+'>'+opts+'</select></div>'+
+      (S?'<p class="note" style="text-align:center;margin:2px 0 6px">'+seats.filter(Boolean).map(s=>esc(s.name)+' 🪙 '+(typeof s.coins==='number'?fmt(s.coins):'?')).join(' · ')+'</p>':'');
+  }
+  async function stakeStart(pub){
+    const r=R;if(r.stakeMid===pub.mid)return;r.stakeMid=pub.mid;r.stakeChange=null;
+    try{
+      let w=await walletGet();if(!w)return;
+      if(w.pending&&w.pending.mid===pub.mid)return;
+      if(w.pending){const c=Object.assign({},w);delete c.pending;await db.set(WL(db.uid),c);w=c;}   // stara neisplaćena partija
+      if(w.coins<2*pub.stake){toast(t('Nemaš dovoljno zlatnika za ulog – igraš bez uloga.'),3500);r.stakeChange={none:1};return;}
+      await db.set(WL(db.uid),Object.assign({},w,{coins:w.coins-pub.stake,pending:{room:r.code,mid:pub.mid,stake:pub.stake}}));
+      await walletGet();
+      toast('🪙 '+t('Ulog {s} je uplaćen.',{s:pub.stake}),2500);
+    }catch(e){console.warn('ulog',e);}
+  }
+  async function stakeFinish(pub){
+    const r=R;if(r.stakeDone===pub.mid)return;r.stakeDone=pub.mid;
+    try{
+      const w=await walletGet();const p=w&&w.pending;
+      if(!p||p.mid!==pub.mid)return;
+      let res=null;
+      for(let i=0;i<10&&!res;i++){const c=await db.get('rooms/'+p.room+'/coinres/'+p.mid);res=c&&c[db.uid];if(!res)await new Promise(f=>setTimeout(f,700));}
+      const back=res==='w'?2*p.stake:res==='v'?p.stake:0;
+      const nw=Object.assign({},w,{coins:w.coins+back});delete nw.pending;
+      await db.set(WL(db.uid),nw);await walletGet();
+      r.stakeChange=res==='w'?{d:p.stake}:res==='v'?{back:p.stake}:{d:-p.stake};
+      if(R===r)tick();
+    }catch(e){console.warn('ulog',e);}
+  }
+  function stakeLine(){
+    const c=R&&R.stakeChange;if(!c||c.none)return'';
+    if(c.back)return'<p class="note" style="text-align:center">🪙 '+t('Ulog {s} je vraćen (netko je izašao ili je neriješeno).',{s:c.back})+'</p>';
+    return'<p class="note" style="text-align:center;font-size:15px">🪙 <b>'+(c.d>0?'+':'−')+Math.abs(c.d)+'</b> '+t('zlatnika')+' · '+t('Sada imaš {n}',{n:fmt(W?W.coins:0)})+'</p>';
+  }
+
   /* ---------------- rang igrača (OpenSkill, js/rating.js) ----------------
      players/{uid}: {name, mu, sigma, score, wins, losses, started, t, pending?}
      Svaki igrač sam upisuje svoj zapis. Na početku rangirane partije upiše se kao da je
@@ -530,7 +610,8 @@ const Online=(function(){
      Prekinute = started − wins − losses (bez partije koja upravo traje). */
   const PL=uid=>'players/'+uid;
   const isRankedRoom=m=>!!(m&&m.public)&&seatsOf(m).every(Boolean);
-  function markRanked(g,m){g.ranked=isRankedRoom(m);g.uids=seatsOf(m).map(s=>s?s.uid:null);}
+  function markRanked(g,m){g.ranked=isRankedRoom(m);g.uids=seatsOf(m).map(s=>s?s.uid:null);
+    g.stake=seatsOf(m).every(Boolean)&&(+m.stake||0)>0?+m.stake:0;}
   function recOut(rec,r,extra){
     rec=rec||{};
     const o={name:(rec.reg&&rec.name)||PLAYER().slice(0,16),mu:r.mu,sigma:r.sigma,score:Rating.points(r),
@@ -738,7 +819,7 @@ const Online=(function(){
   const dailyFor=streak=>DAILY[Math.min(streak,DAILY.length)-1];
   const localDay=()=>Math.floor((db.now()-new Date().getTimezoneOffset()*60000)/DAY);
   let W=null;   // zadnje poznato stanje novčanika
-  const cacheCoins=n=>{try{localStorage.setItem('belot.coins',String(n));}catch(e){}if(UI.home&&typeof renderHome==='function')renderHome();};
+  const cacheCoins=n=>{try{localStorage.setItem('belot.coins',String(n));}catch(e){}if(UI.home&&typeof renderHome==='function')renderHome();if(typeof syncSeatCoins==='function')syncSeatCoins();};
   const fmt=n=>Number(n||0).toLocaleString(langCode()==='en'?'en-GB':langCode());
   async function walletGet(){W=await db.get(WL(db.uid));if(W)cacheCoins(W.coins);return W;}
   async function claimDaily(){
@@ -747,7 +828,7 @@ const Online=(function(){
     if(w&&w.dayNo>=day)return null;
     const streak=w&&w.dayNo===day-1?(w.streak||0)+1:1;
     const bonus=dailyFor(streak)+(w?0:WELCOME);
-    const nw={coins:((w&&w.coins)||0)+bonus,dayNo:day,streak,adWin:(w&&w.adWin)||0,adCount:(w&&w.adCount)||0,t:db.now()};
+    const nw=Object.assign({},w||{},{coins:((w&&w.coins)||0)+bonus,dayNo:day,streak,adWin:(w&&w.adWin)||0,adCount:(w&&w.adCount)||0,t:db.now()});
     await db.set(WL(db.uid),nw);W=nw;cacheCoins(nw.coins);
     return{bonus,streak,first:!w};
   }
@@ -825,7 +906,7 @@ const Online=(function(){
 
   const API={tick:netTick,send,statusLine,showMenu,onButton,handEndButtons,matchEndButtons,
     now:()=>db?db.now():Date.now(),
-    resultKey:()=>(G.ready||[]).map(x=>x?1:0).join('')+(G.auto||[]).map(x=>x?1:0).join('')+(R&&R.rankChange?JSON.stringify(R.rankChange):'')};
+    resultKey:()=>(G.ready||[]).map(x=>x?1:0).join('')+(G.auto||[]).map(x=>x?1:0).join('')+(R&&R.rankChange?JSON.stringify(R.rankChange):'')+(R&&R.stakeChange?JSON.stringify(R.stakeChange):'')};
   resume();
   setTimeout(()=>{if(UI.home&&typeof renderHome==='function')renderHome();},0);
   setTimeout(dailyOnStart,1200);

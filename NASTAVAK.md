@@ -94,4 +94,6 @@ U Claude Code sesiji spojenoj na GitHub repozitorij napiši:
 - wallet/{uid}: coins, dayNo (lokalni dan), streak, adWin, adCount. Kartica 🪙 gore lijevo na početnoj.
 - Dobrodošlica 200 + dnevni bonus 50/60/70/80/90/100/150 (niz dana zaredom), reklama +50, najviše 5 u 24 h.
 - Android: AdMob rewarded preko JS mosta BelotAds.show() -> window.onAdReward(ok,razlog). Zasad TESTNI ID-jevi u android/app/build.gradle.
-- Pravila baze ograničavaju svaki upis (čvor wallet). Trošenje zlatnika (ulozi) još nije napravljeno.
+- Pravila baze ograničavaju svaki upis (čvor wallet).
+- Ulozi: meta.stake (0/50/…/2000), samo uz 4 igrača, najviše pola zlatnika (seats.sN.coins + pravilo coins >= 2×ulog). Na početku wallet.pending={room,mid,stake} i coins−ulog; domaćin na kraju upiše rooms/{kod}/coinres/{mid}/{uid}=w|l|v; igrač si isplati 2×ulog / ulog / ništa. Nova partija s ulogom ide preko čekaonice.
+- Svi prozori s gumbom Zatvori/Natrag dobivaju ✕ gore desno (openModal).

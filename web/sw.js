@@ -1,5 +1,5 @@
 // Offline predmemorija za Belot (radi kad je stranica na https adresi)
-const CACHE = 'belot-v24';
+const CACHE = 'belot-v25';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './firebase-config.js', './js/i18n.js', './js/engine.js', './js/rating.js', './js/net.js', './js/online.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
