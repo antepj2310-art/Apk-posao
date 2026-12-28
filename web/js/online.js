@@ -716,7 +716,7 @@ const Online=(function(){
     else{
       h+='<table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="color:#666;font-size:12px"><th>#</th><th style="text-align:left">'+t('Igrač')+'</th><th>'+t('Bodovi')+'</th><th>'+t('P')+'</th><th>'+t('I')+'</th><th>'+t('Pr')+'</th></tr>';
       list.forEach((p,i)=>{const s=statsOf(p),ti=Rating.tier(s.pts);
-        h+='<tr style="border-top:1px solid #eee'+(p.id===db.uid?';background:#fff6d6':'')+'"><td style="text-align:center">'+(i+1)+'</td><td>'+ti.icon+' '+esc(String(p.name||t('Igrač')).slice(0,16))+'</td><td style="text-align:center;font-weight:700">'+s.pts+'</td><td style="text-align:center">'+s.w+'</td><td style="text-align:center">'+s.l+'</td><td style="text-align:center">'+s.ab+'</td></tr>';});
+        h+='<tr style="border-top:1px solid #eee'+(p.id===db.uid?';background:#fff6d6':'')+'"><td style="text-align:center">'+(i+1)+'</td><td>'+ti.icon+' '+(AVATARS.includes(p.av)?p.av+' ':'')+esc(String(p.name||t('Igrač')).slice(0,16))+'</td><td style="text-align:center;font-weight:700">'+s.pts+'</td><td style="text-align:center">'+s.w+'</td><td style="text-align:center">'+s.l+'</td><td style="text-align:center">'+s.ab+'</td></tr>';});
       h+='</table><p class="note" style="font-size:12px">'+t('P = pobjede, I = izgubljene, Pr = prekinute')+'</p>';
     }
     h+='<p class="note" style="font-size:12px">'+t('Na listu ulaze prijavljeni igrači nakon {n} rangiranih partija u javnim sobama s četiri igrača. Prekinuta partija računa se kao poraz.',{n:Q})+'</p>'+
