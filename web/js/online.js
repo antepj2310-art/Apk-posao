@@ -236,7 +236,7 @@ const Online=(function(){
     const r=Object.assign({},DEFAULT_RULES,m.rules||{});
     const sel=(k,opts)=>'<select data-r="'+k+'"'+(host?'':' disabled')+'>'+opts.map(o=>'<option value="'+o[0]+'"'+(String(r[k])===String(o[0])?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
     const chk=k=>'<input type="checkbox" data-r="'+k+'"'+(r[k]?' checked':'')+(host?'':' disabled')+'>';
-    const html='<h2>'+t('Soba {c}',{c:'<span class="code">'+R.code+'</span>'})+'</h2>'+
+    const html='<button class="mx" data-m="leave" aria-label="'+esc(t('Izađi iz sobe'))+'">✕</button><h2>'+t('Soba {c}',{c:'<span class="code">'+R.code+'</span>'})+'</h2>'+
       '<p class="note">'+t('Pošalji kod prijateljima. Dodirni prazno mjesto za promjenu mjesta – partner ti je mjesto gore. Prazna mjesta igra računalo.')+'</p>'+
       '<div class="lgrid"><div class="t">'+box((my+2)%4)+'</div><div class="l">'+box((my+3)%4)+'</div><div class="r">'+box((my+1)%4)+'</div><div class="b">'+box(my)+'</div></div>'+
       '<p class="note" style="text-align:center">'+(isRankedRoom(m)?'🏆 '+t('Rangirana partija: rezultat se upisuje u rang.'):t('Ova partija se ne broji za rang (broje se samo javne sobe s četiri igrača).'))+'</p>'+
