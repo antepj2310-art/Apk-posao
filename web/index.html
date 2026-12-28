@@ -154,6 +154,8 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 @keyframes fade{from{opacity:0}}
 .modal{background:#fbfaf6;color:#1d1d1d;border-radius:16px;width:min(92%,440px);max-height:86vh;max-height:86dvh;overflow:auto;padding:18px 16px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
 .modal h2{margin:0 0 10px;font-size:20px;text-align:center}
+.modal h2.sticky{position:sticky;top:-18px;z-index:3;background:#fbfaf6;margin:-18px -16px 10px;padding:16px 50px 10px;border-radius:16px 16px 0 0;box-shadow:0 6px 8px -8px rgba(0,0,0,.25)}
+.modal h2.sticky .mx{position:absolute;top:50%;right:8px;margin:0;float:none;transform:translateY(-50%)}
 .modal .mx{position:sticky;top:-8px;float:right;margin:-8px -6px 0 8px;width:36px;height:36px;border-radius:50%;border:0;background:#e9e6dc;color:#333;font-size:18px;font-weight:700;line-height:36px;padding:0;z-index:3;box-shadow:0 1px 4px rgba(0,0,0,.2)}
 .modal h3{margin:14px 0 6px;font-size:16px;color:#0a4f33}
 .modal p,.modal li{font-size:14px;line-height:1.45}
@@ -675,7 +677,10 @@ $('#home').addEventListener('click',e=>{
 /* ---------- prozori ---------- */
 function openModal(html,handler,dismiss,kind){const m=$('#modal');m.innerHTML='<div class="modal">'+html+'</div>';m.hidden=false;
   const md=m.firstChild,tgt=md.querySelector('[data-m="close"],[data-m="back"],[data-m="no"]');
-  if(tgt||dismiss){const x=document.createElement('button');x.className='mx';x.setAttribute('aria-label',t('Zatvori'));x.textContent='✕';if(tgt)x.dataset.m=tgt.dataset.m;else x.dataset.mx='1';md.insertBefore(x,md.firstChild);}UI.modalHandler=handler||null;UI.modalDismiss=!!dismiss;UI.modalKind=kind||null;}
+  if(tgt||dismiss){const x=document.createElement('button');x.className='mx';x.setAttribute('aria-label',t('Zatvori'));x.textContent='✕';if(tgt)x.dataset.m=tgt.dataset.m;else x.dataset.mx='1';md.insertBefore(x,md.firstChild);}
+  // naslov ostaje na vrhu pri listanju, s ✕ u njemu
+  const h2=md.querySelector('h2'),mx=md.querySelector('.mx');
+  if(h2&&h2===md.querySelector(':scope > h2, :scope > .mx + h2')){h2.classList.add('sticky');if(mx)h2.appendChild(mx);}UI.modalHandler=handler||null;UI.modalDismiss=!!dismiss;UI.modalKind=kind||null;}
 function closeModal(){$('#modal').hidden=true;$('#modal').innerHTML='';UI.modalHandler=null;UI.modalKind=null;}
 function modalOpen(){return !$('#modal').hidden;}
 
