@@ -16,6 +16,9 @@
         "state": {
           ".read": "auth != null"
         },
+        "coinres": {
+          ".read": "auth != null"
+        },
         "hands": {
           "$uid": {
             ".read": "auth != null && auth.uid === $uid"
