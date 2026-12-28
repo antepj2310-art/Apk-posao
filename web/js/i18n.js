@@ -387,6 +387,20 @@ const TR={
 'vježbaj bez pritiska':['practise without pressure','üben ohne Druck','entraîne-toi sans pression','allenati senza pressione','practica sin presión'],
 'pozovi u sobu':['invite to a room','in einen Raum einladen','inviter dans une salle','invita in una stanza','invitar a una sala'],
 'dnevni bonus i reklame':['daily bonus and ads','Tagesbonus und Werbung','bonus quotidien et pubs','bonus giornaliero e pubblicità','bonus diario y anuncios'],
+'Privatna soba':['Private room','Privater Raum','Salle privée','Stanza privata','Sala privada'],
+'Vidi se na popisu soba – igrači ulaze sami.':['Shown in the room list – players join on their own.','Erscheint in der Raumliste – Spieler treten selbst bei.','Visible dans la liste des salles – les joueurs entrent seuls.',"Visibile nell'elenco stanze – i giocatori entrano da soli.",'Aparece en la lista de salas – los jugadores entran solos.'],
+'KOD SOBE':['ROOM CODE','RAUMCODE','CODE DE SALLE','CODICE STANZA','CÓDIGO DE SALA'],
+'Kopiraj':['Copy','Kopieren','Copier','Copia','Copiar'],
+'Pošalji':['Send','Senden','Envoyer','Invia','Enviar'],
+'Partner ti sjedi nasuprot. Dodirni prazno mjesto za promjenu mjesta; prazna mjesta igra računalo.':['Your partner sits opposite you. Tap an empty seat to move; the computer plays empty seats.','Dein Partner sitzt dir gegenüber. Tippe auf einen freien Platz zum Wechseln; freie Plätze spielt der Computer.',"Ton partenaire est en face. Touche une place libre pour changer ; l'ordinateur joue les places libres.",'Il partner ti siede di fronte. Tocca un posto libero per spostarti; i posti liberi li gioca il computer.','Tu compañero se sienta enfrente. Toca un asiento libre para cambiar; el ordenador juega los asientos libres.'],
+'Svi su za stolom':['Everyone is at the table','Alle sitzen am Tisch','Tout le monde est à table','Sono tutti al tavolo','Todos están en la mesa'],
+'Čeka se još igrača · {n} od 4':['Waiting for players · {n} of 4','Warte auf Spieler · {n} von 4','En attente de joueurs · {n} sur 4','In attesa di giocatori · {n} su 4','Esperando jugadores · {n} de 4'],
+'Igra do':['Play to','Spiel bis','Partie en','Si gioca a','Juego a'],
+'Računalo':['Computer','Computer','Ordinateur','Computer','Ordenador'],
+'Bez':['None','Ohne','Aucun','Nessuna','Sin'],
+'Sva pravila':['All rules','Alle Regeln','Toutes les règles','Tutte le regole','Todas las reglas'],
+'ZAPOČNI PARTIJU':['START GAME','SPIEL STARTEN','LANCER LA PARTIE','INIZIA PARTITA','EMPEZAR PARTIDA'],
+'Ne broji se za rang – potrebna su 4 igrača u javnoj sobi.':['Not ranked – needs 4 players in a public room.','Nicht gewertet – 4 Spieler im öffentlichen Raum nötig.','Non classée – il faut 4 joueurs dans une salle publique.','Non classificata – servono 4 giocatori in una stanza pubblica.','No puntúa – se necesitan 4 jugadores en una sala pública.'],
 };
 
 /* ---------------- pravila, puni tekst po jeziku ---------------- */

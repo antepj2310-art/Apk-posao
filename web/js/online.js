@@ -227,23 +227,33 @@ const Online=(function(){
   /* ---------------- čekaonica ---------------- */
   function showLobby(){
     const m=R.meta,seats=seatsOf(m),my=seatOfUid(m,R.uid),host=m.host===R.uid;
-    const box=i=>{
-      const s=seats[i];
-      let label;
+    const seatBtn=i=>{
+      const s=seats[i],me=i===my;let av,nm,sub;
       if(s){
         const on=s.uid===R.uid||R.presence[s.uid];
-        label=esc(s.name)+(s.uid===m.host?' 👑':'')+(s.uid===R.uid?' <small>('+t('ti')+')</small>':'')+(on?'':' <small>– '+t('nije spojen')+'</small>');
-      }else label='🤖 '+esc(displayName('#bot'+i,i))+' <small>('+t('računalo')+')</small><small>'+t('dodirni za sjesti')+'</small>';
-      return '<button class="lseat'+(s?'':' free')+(i===my?' me':'')+'" data-m="seat'+i+'">'+label+'<i>'+(teamOf(i)===teamOf(my)?TEAM_NAMES[0]:TEAM_NAMES[1])+'</i></button>';
+        av='<span class="lav'+(me?' me':'')+'">'+(s.av?'<span class="em">'+esc(s.av)+'</span>':esc(String(s.name||'?').trim().charAt(0).toUpperCase()))+'</span>';
+        nm=esc(s.name)+(s.uid===m.host?' 👑':'');
+        sub=me?t('ti'):on?'':t('nije spojen');
+      }else{av='<span class="lav free">+</span>';nm=esc(displayName('#bot'+i,i));sub=t('računalo');}
+      return '<button class="lsl'+(s?'':' free')+(me?' me':'')+'" data-m="seat'+i+'">'+av+'<span class="lnm"><b>'+nm+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span></button>';
     };
+    const team=(cls,lbl,a,b)=>'<div class="lteam '+cls+'"><div class="ltl">'+lbl+'</div>'+seatBtn(a)+seatBtn(b)+'</div>';
     const r=Object.assign({},DEFAULT_RULES,m.rules||{});
     const sel=(k,opts)=>'<select data-r="'+k+'"'+(host?'':' disabled')+'>'+opts.map(o=>'<option value="'+o[0]+'"'+(String(r[k])===String(o[0])?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
     const chk=k=>'<input type="checkbox" data-r="'+k+'"'+(r[k]?' checked':'')+(host?'':' disabled')+'>';
-    const html='<button class="mx" data-m="leave" aria-label="'+esc(t('Izađi iz sobe'))+'">✕</button><h2>'+t('Soba {c}',{c:'<span class="code">'+R.code+'</span>'})+'</h2>'+
-      '<p class="note">'+t('Pošalji kod prijateljima. Dodirni prazno mjesto za promjenu mjesta – partner ti je mjesto gore. Prazna mjesta igra računalo.')+'</p>'+
-      '<div class="lgrid"><div class="t">'+box((my+2)%4)+'</div><div class="l">'+box((my+3)%4)+'</div><div class="r">'+box((my+1)%4)+'</div><div class="b">'+box(my)+'</div></div>'+
-      '<p class="note" style="text-align:center">'+(isRankedRoom(m)?'🏆 '+t('Rangirana partija: rezultat se upisuje u rang.'):t('Ova partija se ne broji za rang (broje se samo javne sobe s četiri igrača).'))+'</p>'+
-      '<h3>'+t('Pravila')+(host?'':' <small style="color:#666;font-weight:400">('+t('bira domaćin')+')</small>')+'</h3>'+
+    const humans=seats.filter(Boolean).length,S=+m.stake||0;
+    const head=m.public
+      ?'<h2>'+t('Javna soba')+'</h2><p class="lsub">'+t('Vidi se na popisu soba – igrači ulaze sami.')+'</p>'
+      :'<h2>'+t('Privatna soba')+'</h2><div class="lcode"><small>'+t('KOD SOBE')+'</small><b>'+R.code+'</b>'+
+        '<div class="lacts"><button data-m="copy">'+t('Kopiraj')+'</button><button data-m="share">'+t('Pošalji')+'</button><button data-m="friends">'+t('Pozovi prijatelja')+'</button></div></div>';
+    const html='<button class="mx" data-m="leave" aria-label="'+esc(t('Izađi iz sobe'))+'">✕</button>'+head+
+      '<div class="lteams">'+team('mi',TEAM_NAMES[0],my,(my+2)%4)+team('oni',TEAM_NAMES[1],(my+1)%4,(my+3)%4)+'</div>'+
+      '<p class="lhint">'+t('Partner ti sjedi nasuprot. Dodirni prazno mjesto za promjenu mjesta; prazna mjesta igra računalo.')+'</p>'+
+      '<div class="lstat"><i class="'+(humans===4?'ok':'')+'"></i>'+(humans===4?t('Svi su za stolom'):t('Čeka se još igrača · {n} od 4',{n:humans}))+'</div>'+
+      '<div class="ltiles"><button data-m="rules"><small>'+t('Igra do')+'</small><b>'+r.limit+'</b></button>'+
+        '<button class="gold" data-m="rules"><small>'+t('Ulog')+'</small><b>'+(S?'🪙 '+S:t('Bez'))+'</b></button>'+
+        '<button data-m="rules"><small>'+t('Računalo')+'</small><b>'+(r.level==='easy'?t('Lagano'):t('Jako'))+'</b></button></div>'+
+      '<details class="lrules"'+(R.rulesOpen?' open':'')+'><summary>'+t('Sva pravila')+(host?'':' <small>('+t('bira domaćin')+')</small>')+'</summary>'+
       '<div class="set"><span>'+t('Javna soba')+'<small>'+t('vidi se u lobbyju; inače se ulazi samo kodom')+'</small></span><input type="checkbox" data-pub'+(m.public?' checked':'')+(host?'':' disabled')+'></div>'+
       stakeRow(m,host)+
       '<div class="set"><span>'+t('Igra se do')+'</span>'+sel('limit',[[501,'501'],[701,'701'],[1001,'1001']])+'</div>'+
@@ -251,13 +261,14 @@ const Online=(function(){
       '<div class="set"><span>'+t('Vrijeme za potez')+'<small>'+t('kad istekne, računalo odigra slabiji potez')+'</small></span>'+sel('turnTime',[[0,t('Bez ograničenja')],[20,'20 s'],[30,'30 s'],[60,'60 s']])+'</div>'+
       '<div class="set"><span>'+t('Štiglja +90')+'</span>'+chk('stiglja')+'</div>'+
       '<div class="set"><span>'+t('Obavezno nadrezivanje')+'</span>'+chk('overtrump')+'</div>'+
-      '<div class="set"><span>'+t('Jednako zvanje: prednost adutu')+'</span>'+chk('trumpPriority')+'</div>'+
-      '<div class="btns">'+(host?'<button class="btn gold" data-m="start">'+t('Pokreni igru ▶')+'</button>':'<p class="note" style="text-align:center">'+t('Čeka se da domaćin pokrene igru…')+'</p>')+
-      '<div class="row2"><button class="btn" data-m="friends">👥 '+t('Pozovi prijatelja')+'</button><button class="btn" data-m="share">'+t('Pošalji kod')+'</button></div>'+
-      '<button class="btn ghost" style="color:#0a4f33" data-m="leave">'+t('Izađi iz sobe')+'</button></div>';
+      '<div class="set"><span>'+t('Jednako zvanje: prednost adutu')+'</span>'+chk('trumpPriority')+'</div></details>'+
+      '<div class="lfoot"><p>'+(isRankedRoom(m)?'🏆 '+t('Rangirana partija: rezultat se upisuje u rang.'):t('Ne broji se za rang – potrebna su 4 igrača u javnoj sobi.'))+'</p>'+
+      '<div class="lfb"><button class="btn ghost" data-m="friends">'+t('Pozovi')+'</button>'+
+      (host?'<button class="btn lgo" data-m="start">'+t('ZAPOČNI PARTIJU')+'</button>':'<span class="lwait">'+t('Čeka se da domaćin pokrene igru…')+'</span>')+'</div></div>';
     const scroll=UI.modalKind==='lobby'?($('#modal .modal')||{}).scrollTop:0;
     openModal(html,lobbyButton,false,'lobby');
     if(scroll)$('#modal .modal').scrollTop=scroll;
+    const det=$('#modal details.lrules');if(det)det.addEventListener('toggle',()=>{R.rulesOpen=det.open;});
     const pub=$('#modal [data-pub]');
     if(host&&pub)pub.addEventListener('change',()=>db.update(R.P+'meta',{public:pub.checked}).catch(e=>toast(errText(e))));
     const sk=$('#modal [data-stake]');
@@ -283,6 +294,8 @@ const Online=(function(){
       hostStart();
     }
     else if(a==='share')shareCode();
+    else if(a==='copy'){if(navigator.clipboard)navigator.clipboard.writeText(R.code).then(()=>toast(t('Kod {c} je kopiran.',{c:R.code})),()=>toast(t('Kod sobe: {c}',{c:R.code}),3000));else toast(t('Kod sobe: {c}',{c:R.code}),3000);}
+    else if(a==='rules'){const d=$('#modal details.lrules');if(d){d.open=true;R.rulesOpen=true;d.scrollIntoView({behavior:'smooth',block:'start'});}}
     else if(a==='friends')showFriends();
     else if(a==='leave')confirmLeave();
   }
