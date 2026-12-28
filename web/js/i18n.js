@@ -401,6 +401,18 @@ const TR={
 'Sva pravila':['All rules','Alle Regeln','Toutes les règles','Tutte le regole','Todas las reglas'],
 'ZAPOČNI PARTIJU':['START GAME','SPIEL STARTEN','LANCER LA PARTIE','INIZIA PARTITA','EMPEZAR PARTIDA'],
 'Ne broji se za rang – potrebna su 4 igrača u javnoj sobi.':['Not ranked – needs 4 players in a public room.','Nicht gewertet – 4 Spieler im öffentlichen Raum nötig.','Non classée – il faut 4 joueurs dans une salle publique.','Non classificata – servono 4 giocatori in una stanza pubblica.','No puntúa – se necesitan 4 jugadores en una sala pública.'],
+'Dijeljenje {n}':['Deal {n}','Runde {n}','Donne {n}','Mano {n}','Mano {n}'],
+'SLJEDEĆE DIJELJENJE':['NEXT DEAL','NÄCHSTE RUNDE','DONNE SUIVANTE','PROSSIMA MANO','SIGUIENTE MANO'],
+'NERIJEŠENO':['DRAW','UNENTSCHIEDEN','ÉGALITÉ','PAREGGIO','EMPATE'],
+'POBJEDA!':['VICTORY!','SIEG!','VICTOIRE !','VITTORIA!','¡VICTORIA!'],
+'PORAZ':['DEFEAT','NIEDERLAGE','DÉFAITE','SCONFITTA','DERROTA'],
+'MI smo prvi stigli do {n}':['WE reached {n} first','WIR haben zuerst {n} erreicht','NOUS avons atteint {n} en premier','NOI siamo arrivati prima a {n}','NOSOTROS llegamos antes a {n}'],
+'ONI su prvi stigli do {n}':['THEY reached {n} first','SIE haben zuerst {n} erreicht','EUX ont atteint {n} en premier','LORO sono arrivati prima a {n}','ELLOS llegaron antes a {n}'],
+'Dijeljenja':['Deals','Runden','Donnes','Mani','Manos'],
+'Rang':['Rank','Rang','Rang','Rango','Rango'],
+'Početna':['Home','Start','Accueil','Home','Inicio'],
+'REVANŠ':['REMATCH','REVANCHE','REVANCHE','RIVINCITA','REVANCHA'],
+'Čekaonica':['Waiting room','Warteraum',"Salle d'attente","Sala d'attesa",'Sala de espera'],
 };
 
 /* ---------------- pravila, puni tekst po jeziku ---------------- */

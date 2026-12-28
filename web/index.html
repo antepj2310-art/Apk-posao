@@ -399,6 +399,43 @@ html,body{background:var(--bg);color:var(--txt)}
 .lfb .btn.ghost{flex:none;padding:14px 14px}
 .lfb .lgo{flex:1;padding:15px 8px;font-size:17px;letter-spacing:.5px;box-shadow:0 0 20px rgba(61,220,151,.3)}
 .lfb .lwait{flex:1;text-align:center;font-size:13px;color:var(--mut)}
+
+/* rezultat */
+.modal .rsub{text-align:center;font-size:13px;color:var(--mut);margin:0 0 6px}
+.rbig{display:flex;align-items:flex-end;justify-content:center;gap:18px;margin:4px 0 10px}
+.rbig div{text-align:center}.rbig small{display:block;font:700 13px var(--hd);letter-spacing:2px}
+.rbig b{font:700 54px/1 var(--hd)}.rbig .mi small,.rbig .mi b{color:var(--neon)}.rbig .oni small{color:var(--red)}
+.rbig i{font:700 28px var(--hd);color:var(--line);font-style:normal;padding-bottom:8px}
+.rverd{text-align:center;padding:8px;border-radius:12px;font:700 15px var(--hd);letter-spacing:1px;margin-bottom:10px}
+.rverd.ok{background:rgba(61,220,151,.14);color:var(--neon)}.rverd.bad{background:rgba(255,123,114,.14);color:var(--red)}
+.rtab{width:100%;border-collapse:separate;border-spacing:0;background:#0d1117;border:1px solid #21262d;border-radius:12px;font-size:14px;overflow:hidden}
+.rtab td{padding:8px 12px;border-bottom:1px solid #21262d;text-align:right;width:54px;font-variant-numeric:tabular-nums}
+.rtab td:first-child{text-align:left;width:auto;color:var(--mut)}
+.rtab tr:last-child td{border-bottom:0}.rtab tr.tot td{font-weight:700;color:var(--txt)}
+.modal .rnote{text-align:center;font-size:13px;color:var(--mut);margin:8px 0 0}
+.rbars{display:flex;flex-direction:column;gap:10px;margin:14px 0 4px}
+.rbar div{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.rbar span{font:700 12px var(--hd);letter-spacing:2px;color:var(--neon)}.rbar.oni span{color:var(--red)}
+.rbar b{font:700 15px var(--hd)}.rbar b small{color:var(--mut);font-weight:500;font-size:12px}
+.rbar i{display:block;height:8px;border-radius:4px;background:#21262d;overflow:hidden}
+.rbar u{display:block;height:8px;border-radius:4px;background:var(--neon);text-decoration:none}.rbar.oni u{background:var(--red)}
+.rfb{display:flex;gap:8px;margin-top:14px}
+.rfb .btn.ghost{flex:none;padding:14px 16px}.rfb .rsh{font-size:20px;padding:12px 18px}
+.rfb .rgo{flex:1;padding:15px 8px;font-size:17px;letter-spacing:.5px;box-shadow:0 0 20px rgba(61,220,151,.3)}
+.rfb .rwait{flex:1;text-align:center;font-size:13px;color:var(--mut)}
+.modal .rlink{display:block;margin:8px auto 0;background:none;border:0;color:var(--mut);font-size:14px;font-weight:600;padding:10px}
+.rend{text-align:center}
+.remb{width:76px;height:76px;margin:4px auto 8px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:700 34px var(--hd);border:2px solid var(--gold);color:var(--gold);background:radial-gradient(circle,#3a2f10 0%,#161b22 70%);box-shadow:0 0 30px rgba(255,200,87,.35)}
+.remb.lose{border-color:var(--red);color:var(--red);background:radial-gradient(circle,#3a1715 0%,#161b22 70%);box-shadow:0 0 24px rgba(255,123,114,.3)}
+.remb.draw{border-color:var(--mut);color:var(--mut);background:#161b22;box-shadow:none}
+.rtitle{font:700 30px var(--hd);letter-spacing:1px}
+.rfinal{display:flex;justify-content:center;align-items:center;gap:14px;margin:6px 0 12px;font:700 40px var(--hd)}
+.rfinal .mi{color:var(--neon)}.rfinal .oni{color:var(--red)}.rfinal i{font-style:normal;color:var(--line);font-size:24px}
+.rtiles{display:flex;gap:8px}.rtiles div{flex:1;border-radius:12px;background:#0d1117;border:1px solid var(--line);padding:9px 4px}
+.rtiles small{display:block;font-size:11px;color:var(--mut)}.rtiles b{font:700 18px var(--hd)}
+.rtiles .gold{background:#1f1a0d;border-color:#5a4a1a}.rtiles .gold small{color:#d9b35a}.rtiles .gold b{color:var(--gold)}
+.rtiles .up{background:rgba(61,220,151,.08);border-color:rgba(61,220,151,.4)}.rtiles .up b{color:var(--neon)}
+.rtiles .down{background:rgba(255,123,114,.07);border-color:rgba(255,123,114,.4)}.rtiles .down b{color:var(--red)}
 </style>
 </head>
 <body>
@@ -855,30 +892,42 @@ function showResult(force){
   if(r&&r.belot){
     html='<div class="big-title">BELOT!</div><div class="verdict '+(teamOf(r.seat)===0?'ok':'bad')+'">'+(r.seat===0?t('Imaš 8 karata u nizu'):t('{n} ima 8 karata u nizu',{n:nm(r.seat)}))+' '+suitSpan(r.decl.suit)+'<br>'+(teamOf(r.seat)===0?t('MI smo odmah pobijedili!'):t('ONI su odmah pobijedili!'))+'</div><div class="dcards" style="justify-content:center">'+r.decl.cards.map(c=>cardHTML(c,'sm')).join('')+'</div>';
   }else if(r){
-    const cw=r.caller;
-    html='<h2>'+zvao(r.callerSeat)+' '+suitSpan(r.trump)+' '+SUIT_NAME[r.trump]+'</h2>';
-    html+='<div class="verdict '+(r.passed?(cw===0?'ok':'bad'):(cw===0?'bad':'ok'))+'">'+TEAM_NAMES[cw]+' – '+(r.passed?t('PROLAZ'):t('PAD!'))+'</div>';
-    html+='<table class="res"><tr><th></th><th>'+TEAM_NAMES[0]+'</th><th>'+TEAM_NAMES[1]+'</th></tr>';
-    html+='<tr><td>'+t('Karte + zadnji štih')+'</td><td>'+r.cardPts[0]+'</td><td>'+r.cardPts[1]+'</td></tr>';
-    if(r.declPts[0]||r.declPts[1])html+='<tr><td>'+t('Zvanja')+'</td><td>'+r.declPts[0]+'</td><td>'+r.declPts[1]+'</td></tr>';
-    if(r.belaPts[0]||r.belaPts[1])html+='<tr><td>'+t('Bela')+'</td><td>'+r.belaPts[0]+'</td><td>'+r.belaPts[1]+'</td></tr>';
-    if(r.stig[0]||r.stig[1])html+='<tr><td>'+t('Štiglja')+'</td><td>'+r.stig[0]+'</td><td>'+r.stig[1]+'</td></tr>';
-    html+='<tr class="tot"><td>'+t('Ukupno (od {n})',{n:r.total})+'</td><td>'+r.tot[0]+'</td><td>'+r.tot[1]+'</td></tr>';
-    html+='<tr class="big"><td>'+t('Upisuje se')+'</td><td>'+(r.final[0]||(r.passed?0:'—'))+'</td><td>'+(r.final[1]||(r.passed?0:'—'))+'</td></tr></table>';
-    if(!r.passed)html+='<p style="text-align:center;margin:6px 0 0;font-size:13px">'+t(cw===0?'MI nismo skupili više od pola ({n}) – svi bodovi idu protivniku.':'ONI nisu skupili više od pola ({n}) – svi bodovi idu nama.',{n:Math.floor(r.total/2)+1})+'</p>';
+    const cw=r.caller,good=r.passed?cw===0:cw!==0;
+    const fin=k=>r.final[k]||(r.passed?0:(k===cw?0:r.final[k]));
+    html='<div class="rsub">'+t('Dijeljenje {n}',{n:G.handNo})+' · '+zvao(r.callerSeat)+' '+suitSpan(r.trump)+' '+SUIT_NAME[r.trump]+'</div>'+
+      '<div class="rbig"><div class="mi"><small>'+TEAM_NAMES[0]+'</small><b>'+fin(0)+'</b></div><i>:</i><div class="oni"><small>'+TEAM_NAMES[1]+'</small><b>'+fin(1)+'</b></div></div>'+
+      '<div class="rverd '+(good?'ok':'bad')+'">'+TEAM_NAMES[cw]+' – '+(r.passed?t('PROLAZ'):t('PAD!'))+'</div>';
+    const row=(l,a,b)=>'<tr><td>'+l+'</td><td>'+(a||'—')+'</td><td>'+(b||'—')+'</td></tr>';
+    html+='<table class="rtab">'+row(t('Karte + zadnji štih'),r.cardPts[0],r.cardPts[1]);
+    if(r.declPts[0]||r.declPts[1])html+=row(t('Zvanja'),r.declPts[0],r.declPts[1]);
+    if(r.belaPts[0]||r.belaPts[1])html+=row(t('Bela'),r.belaPts[0],r.belaPts[1]);
+    if(r.stig[0]||r.stig[1])html+=row(t('Štiglja'),r.stig[0],r.stig[1]);
+    html+='<tr class="tot"><td>'+t('Ukupno (od {n})',{n:r.total})+'</td><td>'+r.tot[0]+'</td><td>'+r.tot[1]+'</td></tr></table>';
+    if(!r.passed)html+='<p class="rnote">'+t(cw===0?'MI nismo skupili više od pola ({n}) – svi bodovi idu protivniku.':'ONI nisu skupili više od pola ({n}) – svi bodovi idu protivniku.',{n:Math.floor(r.total/2)})+'</p>';
   }
-  html+='<table class="res" style="margin-top:10px"><tr class="big"><td>'+t('Stanje')+'</td><td>'+TEAM_NAMES[0]+' '+G.scores[0]+'</td><td>'+TEAM_NAMES[1]+' '+G.scores[1]+'</td></tr></table>';
+  const lim=G.opts.limit;
+  const bar=(k,cls)=>'<div class="rbar '+cls+'"><div><span>'+TEAM_NAMES[k]+'</span><b>'+G.scores[k]+' <small>/ '+lim+'</small></b></div><i><u style="width:'+Math.min(100,G.scores[k]/lim*100).toFixed(1)+'%"></u></i></div>';
   if(G.phase==='matchEnd'){
-    const w=G.winner;
-    html+='<div class="big-title" style="margin-top:12px">'+(w==='draw'?t('Neriješeno!'):w===0?t('🏆 POBIJEDILI SMO!'):t('Pobijedili su ONI'))+'</div>';
-    if(w==='draw')html+='<p style="text-align:center">'+t('Oba para imaju jednako bodova – svaki par dobiva po pola boda.')+'</p>';
+    const w=G.winner,info=NET&&NET.endInfo?NET.endInfo():{};
+    const tile=(cls,l,v)=>'<div class="'+cls+'"><small>'+l+'</small><b>'+v+'</b></div>';
+    let tiles='';
+    if(info.coins!=null)tiles+=tile('gold',t('Zlatnici'),(info.coins>0?'+':info.coins<0?'−':'')+Math.abs(info.coins));
+    if(info.rank!=null)tiles+=tile(info.rank>=0?'up':'down',t('Rang'),(info.rank>=0?'+':'−')+Math.abs(info.rank));
+    tiles+=tile('',t('Dijeljenja'),G.handNo);
+    html='<div class="rend">'+
+      '<div class="remb '+(w===0?'win':w==='draw'?'draw':'lose')+'">'+(w===0?'🏆':w==='draw'?'=':'✕')+'</div>'+
+      '<div class="rtitle">'+(w==='draw'?t('NERIJEŠENO'):w===0?t('POBJEDA!'):t('PORAZ'))+'</div>'+
+      '<div class="rsub">'+(w==='draw'?t('Oba para imaju jednako bodova – svaki par dobiva po pola boda.'):w===0?t('MI smo prvi stigli do {n}',{n:lim}):t('ONI su prvi stigli do {n}',{n:lim}))+'</div>'+
+      '<div class="rfinal"><b class="mi">'+G.scores[0]+'</b><i>:</i><b class="oni">'+G.scores[1]+'</b></div>'+
+      '<div class="rtiles">'+tiles+'</div>'+(info.note?'<p class="rnote">'+info.note+'</p>':'')+'</div>';
     if(NET){html+=NET.matchEndButtons();openModal(html,a=>{if(a==='sheet')showSheet(true);else NET.onButton(a);},false,'result');return;}
-    html+='<div class="btns"><button class="btn gold" data-m="new">'+t('Nova partija')+'</button><button class="btn" data-m="sheet">📋 '+t('Bodovna lista')+'</button><button class="btn ghost" style="color:#0a4f33" data-m="home">🏠 '+t('Početna stranica')+'</button></div>';
+    html+='<div class="rfb"><button class="btn ghost" data-m="home">'+t('Početna')+'</button><button class="btn rgo" data-m="new">'+t('REVANŠ')+'</button></div><button class="rlink" data-m="sheet">'+t('Bodovna lista')+' ›</button>';
     openModal(html,a=>{if(a==='new'){startNewMatch();}else if(a==='sheet'){showSheet(true);}else if(a==='home'){startNewMatch();showHomeScreen();}},false,'result');
   }else{
+    html+='<div class="rbars">'+bar(0,'mi')+bar(1,'oni')+'</div>';
     if(NET){html+=NET.handEndButtons();openModal(html,a=>{if(a==='sheet')showSheet(true);else NET.onButton(a);},false,'result');return;}
-    html+='<div class="btns"><button class="btn gold" data-m="next">'+t('Sljedeće dijeljenje ▶')+'</button></div>';
-    openModal(html,a=>{if(a==='next'){closeModal();nextHand(G);save();tick();}},false,'result');
+    html+='<div class="rfb"><button class="btn ghost rsh" data-m="sheet" aria-label="'+esc(t('Bodovna lista'))+'">≡</button><button class="btn rgo" data-m="next">'+t('SLJEDEĆE DIJELJENJE')+'</button></div>';
+    openModal(html,a=>{if(a==='next'){closeModal();nextHand(G);save();tick();}else if(a==='sheet')showSheet(true);},false,'result');
   }
 }
 function showMenu(){

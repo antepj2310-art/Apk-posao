@@ -364,16 +364,21 @@ const Online=(function(){
     return w.join(', ');
   }
   function handEndButtons(){
-    let h='<div class="btns">';
-    if(!G.ready[0])h+='<button class="btn gold" data-m="next">'+t('Sljedeće dijeljenje ▶')+'</button>';
-    else h+='<p class="note" style="text-align:center">'+t('Čeka se: {w}',{w:waitingFor()})+'</p>';
-    return h+'<button class="btn ghost" style="color:#0a4f33" data-m="sheet">'+t('Bodovna lista')+'</button></div>';
+    return '<div class="rfb"><button class="btn ghost rsh" data-m="sheet" aria-label="'+esc(t('Bodovna lista'))+'">≡</button>'+
+      (!G.ready[0]?'<button class="btn rgo" data-m="next">'+t('SLJEDEĆE DIJELJENJE')+'</button>':'<span class="rwait">'+t('Čeka se: {w}',{w:waitingFor()})+'</span>')+'</div>';
+  }
+  function endInfo(){
+    const o={},c=R&&R.stakeChange,k=R&&R.rankChange,notes=[];
+    if(c&&!c.none){if(c.back)notes.push('🪙 '+t('Ulog {s} je vraćen (netko je izašao ili je neriješeno).',{s:c.back}));else o.coins=c.d;}
+    if(k){if(k.none)notes.push(t('Partija se ne broji za rang: netko je izašao ili je neriješeno.'));else{o.rank=k.to-k.from;const tr=Rating.tier(k.to);notes.push(t('Rang: {a} → {b} ({d})',{a:k.from,b:'<b>'+k.to+'</b>',d:(o.rank>=0?'+':'')+o.rank})+' · '+tr.icon+' '+t(tr.name));}}
+    if(o.coins!=null&&W)notes.push('🪙 '+t('Sada imaš {n}',{n:fmt(W.coins)}));
+    o.note=notes.join('<br>');return o;
   }
   function matchEndButtons(){
-    let h=rankLine()+stakeLine()+'<div class="btns">';
-    if(R.meta.host===R.uid)h+='<button class="btn gold" data-m="again">'+t('Nova partija')+'</button><button class="btn" data-m="lobby">'+t('Natrag u čekaonicu')+'</button>';
-    else h+='<p class="note" style="text-align:center">'+t('Domaćin može pokrenuti novu partiju.')+'</p>';
-    return h+'<button class="btn ghost" style="color:#0a4f33" data-m="sheet">'+t('Bodovna lista')+'</button><button class="btn ghost" style="color:#0a4f33" data-m="leave">'+t('Izađi iz sobe')+'</button></div>';
+    let h='<div class="rfb">';
+    if(R.meta.host===R.uid)h+='<button class="btn ghost" data-m="lobby">'+t('Čekaonica')+'</button><button class="btn rgo" data-m="again">'+t('REVANŠ')+'</button>';
+    else h+='<span class="rwait">'+t('Domaćin može pokrenuti novu partiju.')+'</span>';
+    return h+'</div><div class="row2" style="display:flex;justify-content:center;gap:4px"><button class="rlink" data-m="sheet">'+t('Bodovna lista')+' ›</button><button class="rlink" data-m="leave">'+t('Izađi iz sobe')+'</button></div>';
   }
   function onButton(a){
     if(a==='next')send('ready',{});
@@ -1060,7 +1065,7 @@ const Online=(function(){
 
   const API={tick:netTick,send,statusLine,showMenu,onButton,handEndButtons,matchEndButtons,showEmo,
     now:()=>db?db.now():Date.now(),
-    resultKey:()=>(G.ready||[]).map(x=>x?1:0).join('')+(G.auto||[]).map(x=>x?1:0).join('')+(R&&R.rankChange?JSON.stringify(R.rankChange):'')+(R&&R.stakeChange?JSON.stringify(R.stakeChange):'')};
+    endInfo,resultKey:()=>(G.ready||[]).map(x=>x?1:0).join('')+(G.auto||[]).map(x=>x?1:0).join('')+(R&&R.rankChange?JSON.stringify(R.rankChange):'')+(R&&R.stakeChange?JSON.stringify(R.stakeChange):'')};
   resume();
   setTimeout(()=>{if(UI.home&&typeof renderHome==='function')renderHome();},0);
   setTimeout(dailyOnStart,1200);
