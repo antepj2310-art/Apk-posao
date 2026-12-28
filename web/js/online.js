@@ -32,7 +32,8 @@ const Online=(function(){
   let R=null;       // trenutna soba
   let SOLO=null;    // igra protiv računala, vraća se nakon izlaska iz sobe
 
-  async function connect(){if(!db)db=await NetDB.connect();return db;}
+  let dbP=null;   // jedno spajanje za sve (inače bi se istovremeno napravile dvije prijave)
+  async function connect(){if(db)return db;if(!dbP)dbP=NetDB.connect().then(d=>(db=d),e=>{dbP=null;throw e;});return dbP;}
   const seatsOf=m=>[0,1,2,3].map(i=>(m&&m.seats&&m.seats['s'+i])||null);
   const seatOfUid=(m,uid)=>seatsOf(m).findIndex(s=>s&&s.uid===uid);
   // Računalni igrači imaju različita imena (po sjedalu), da se zna tko je što zvao.
