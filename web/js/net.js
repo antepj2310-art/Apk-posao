@@ -126,7 +126,7 @@ const NetDB=(function(){
     }
     now(){return Date.now()+this.offset;}
     ts(){return window.firebase.database.ServerValue.TIMESTAMP;}   // vrijeme poslužitelja (provjeravaju ga pravila)
-    ref(p){return this.db.ref(p);}
+    ref(p){return p?this.db.ref(p):this.db.ref();}
     // pravi račun (e-mail i lozinka); anonimni račun se pretvara u pravi, pa uid i rang ostaju
     get acct(){const u=this.auth.currentUser;return u&&!u.isAnonymous?{email:u.email}:null;}
     _cred(email,pass){return window.firebase.auth.EmailAuthProvider.credential(String(email).trim(),pass);}
