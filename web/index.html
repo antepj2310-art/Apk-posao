@@ -482,6 +482,16 @@ body[data-back=plava] .card.back{background:repeating-linear-gradient(45deg,#1f5
 body[data-back=zelena] .card.back{background:repeating-linear-gradient(45deg,#1d8a55 0 6px,#136640 6px 12px)}body[data-back=zelena] .backs i{background:repeating-linear-gradient(45deg,#1d8a55 0 4px,#136640 4px 8px)}
 body[data-back=crna] .card.back{background:repeating-linear-gradient(45deg,#2b313b 0 6px,#161a20 6px 12px)}body[data-back=crna] .backs i{background:repeating-linear-gradient(45deg,#2b313b 0 4px,#161a20 4px 8px)}
 body[data-back=zlatna] .card.back{background:repeating-linear-gradient(45deg,#d4ad3a 0 6px,#a8841f 6px 12px)}body[data-back=zlatna] .backs i{background:repeating-linear-gradient(45deg,#d4ad3a 0 4px,#a8841f 4px 8px)}
+
+/* likovi */
+.chsvg{display:block;width:100%;height:100%;border-radius:50%}
+.emj{line-height:1}
+.tag .av.ch,.lav.ch,.frow .fav.ch{padding:0;overflow:hidden;background:none!important}
+#profileBtn .pbav{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden;font-size:24px;display:flex;align-items:center;justify-content:center}
+.avgrid.chars{grid-template-columns:repeat(4,1fr);gap:8px}
+.avgrid.chars button{padding:6px 2px 4px;font-size:10px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;border-width:2px}
+.avgrid.chars button .chsvg{width:54px;height:54px}
+.rkav{display:inline-block;width:22px;height:22px;vertical-align:-6px;margin-right:3px}
 </style>
 </head>
 <body>
@@ -562,8 +572,92 @@ function loadGame(){
 }
 function save(){if(NET)return;try{localStorage.setItem('belot.game',JSON.stringify(G));}catch(e){}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-const AVATARS=['😎','🤠','🦊','🐻','🐺','🦁','🐯','🐼','🐸','🐙','🦅','🐉','👑','🎩','⚓','🍀','🔥','⭐','🎯','🃏','♠️','♥️','🍷','☕','🧔','👩','👴','👵'];
-function myAv(){const v=localStorage.getItem('belot.av')||'';return AVATARS.includes(v)?v:'';}
+/* Avatari: nacrtani likovi iz kafane (k0…k27). Stari emoji avatari i dalje se prikazuju. */
+const OLD_AV=['😎','🤠','🦊','🐻','🐺','🦁','🐯','🐼','🐸','🐙','🦅','🐉','👑','🎩','⚓','🍀','🔥','⭐','🎯','🃏','♠️','♥️','🍷','☕','🧔','👩','👴','👵'];
+const SK=['#f2c9a0','#e3ad7f','#c68642','#8d5524'];
+// [ime, koža, pozadina, odjeća, kosa(stil:boja), šešir, brada/brkovi, naočale, dodatak]
+const CHARS=[
+ ['Kralj',0,'#4a3a12','#7a1f2a','short:#d9d9d9','crown','beard:#e6e6e6'],
+ ['Kraljica',0,'#35215a','#5a2a8a','long:#6b3a1a','crown2','',0,'earr'],
+ ['Fante',1,'#123a5a','#2b5d8a','short:#3b2314','feather'],
+ ['Kartaš',1,'#4a1520','#3a3a3a','short:#2a1a10','fedora','must:#2a1a10'],
+ ['Barba',1,'#123a5a','#2b4a6b','side:#d9d9d9','fishcap','beard:#e6e6e6'],
+ ['Mornar',0,'#14402f','#ffffff','short:#3b2314','sailor','',0,'stripes'],
+ ['Gospon',0,'#3a4a5a','#222831','short:#5a4a3a','tophat','must:#5a4a3a',1,'bow'],
+ ['Nona',1,'#4a1520','#5a2a4a','long:#bfbfbf','scarf','',1],
+ ['Dida',1,'#4a3a12','#5a4a2a','side:#e6e6e6','','must:#f0f0f0',1],
+ ['Ribar',2,'#123a5a','#e0b020','short:#2a1a10','souwester','beard:#2a1a10'],
+ ['Kuhar',0,'#3a4a5a','#f0f0f0','short:#6b3a1a','chef','must:#6b3a1a'],
+ ['Konobar',1,'#14402f','#111111','slick:#111111','','',0,'bow'],
+ ['Kapetan',0,'#123a5a','#1a2a4a','short:#bfbfbf','captain','beard:#d9d9d9'],
+ ['Težak',2,'#4a3a12','#6b4a2a','short:#2a1a10','straw','stub:#2a1a10'],
+ ['Profesor',0,'#35215a','#4a4a5a','wild:#d9d9d9','','',1,'bow'],
+ ['Joker',0,'#4a1520','#2f6b45','','jester'],
+ ['Mladić',1,'#14402f','#2f6b45','curly:#2a1a10'],
+ ['Djevojka',0,'#35215a','#c64b7a','pony:#6b3a1a','','',0,'earr'],
+ ['Plavuša',0,'#123a5a','#2b8a8a','long:#e8c25a','','',0,'earr'],
+ ['Riđa',0,'#14402f','#6b2a5a','bob:#c0521f'],
+ ['Brkonja',2,'#4a1520','#8a2a2a','short:#111111','','must:#111111'],
+ ['Bradonja',1,'#3a4a5a','#2f4a6b','short:#3b2314','','beard:#3b2314'],
+ ['Šef',1,'#3a4a5a','#3a3a3a','','beret','must:#3a3a3a',1],
+ ['Rocker',0,'#35215a','#111111','quiff:#111111','','stub:#111111'],
+ ['Teta',3,'#4a3a12','#c6862a','bun:#111111','','',0,'earr'],
+ ['Nogometaš',3,'#14402f','#c62832','short:#111111','','',0,'stripes'],
+ ['Klapaš',2,'#123a5a','#f0f0f0','short:#111111','','must:#111111',0,'redsash'],
+ ['Baka',2,'#4a1520','#4a2a4a','bun:#d9d9d9','','',1]];
+const AVATARS=CHARS.map((c,i)=>'k'+i);
+function myAv(){const v=localStorage.getItem('belot.av')||'';return AVATARS.includes(v)||OLD_AV.includes(v)?v:'';}
+function charSvg(i){
+  const c=CHARS[i];if(!c)return'';
+  const [,sk,bg,shirt,hairS,hat,fh,gl,acc]=c,skin=SK[sk];
+  const [hs,hc]=(hairS||':').split(':'),[fs,fc]=(fh||':').split(':');
+  let back='',hair='',f='',a='',h='';
+  const H={
+    short:'<path d="M29 46Q27 22 50 21Q73 22 71 46Q67 31 50 31Q33 31 29 46Z" fill="'+hc+'"/>',
+    side:'<path d="M29 50Q28 38 33 36L34 50Z M71 50Q72 38 67 36L66 50Z" fill="'+hc+'"/>',
+    long:'<path d="M26 74Q20 22 50 20Q80 22 74 74L66 74Q69 34 50 32Q31 34 34 74Z" fill="'+hc+'"/>',
+    slick:'<path d="M29 44Q28 21 52 21Q72 23 71 42Q62 28 44 30Q34 32 29 44Z" fill="'+hc+'"/>',
+    wild:'<path d="M24 52Q18 36 28 30Q26 18 40 20Q48 10 58 18Q72 14 74 28Q84 36 76 52Q72 36 66 34Q50 30 34 34Q28 38 24 52Z" fill="'+hc+'"/>',
+    curly:'<g fill="'+hc+'"><circle cx="34" cy="34" r="8"/><circle cx="44" cy="26" r="9"/><circle cx="56" cy="26" r="9"/><circle cx="66" cy="34" r="8"/><circle cx="50" cy="30" r="8"/></g>',
+    pony:'<path d="M29 46Q27 22 50 21Q73 22 71 46Q67 31 50 31Q33 31 29 46Z" fill="'+hc+'"/><path d="M70 34Q86 40 80 64Q76 50 69 44Z" fill="'+hc+'"/>',
+    bob:'<path d="M27 62Q22 22 50 21Q78 22 73 62L67 62Q68 34 50 33Q32 34 33 62Z" fill="'+hc+'"/>',
+    quiff:'<path d="M29 46Q27 28 36 22Q46 8 66 14Q76 18 71 46Q68 30 54 28Q38 28 29 46Z" fill="'+hc+'"/>',
+    bun:'<circle cx="50" cy="17" r="9" fill="'+hc+'"/><path d="M29 46Q27 22 50 21Q73 22 71 46Q67 31 50 31Q33 31 29 46Z" fill="'+hc+'"/>'};
+  if(hs==='long'||hs==='bob'){back=H[hs];}else if(H[hs])hair=H[hs];
+  if(fs==='beard')f='<path d="M30 52Q32 80 50 82Q68 80 70 52Q66 64 58 64Q50 60 42 64Q34 64 30 52Z" fill="'+fc+'"/>';
+  else if(fs==='must')f='<path d="M38 62Q44 56 50 59Q56 56 62 62Q56 61 50 63Q44 61 38 62Z" fill="'+fc+'"/>';
+  else if(fs==='stub')f='<path d="M33 56Q36 74 50 76Q64 74 67 56Q62 68 50 69Q38 68 33 56Z" fill="'+fc+'" opacity=".35"/>';
+  const mouth=fs==='beard'?'<path d="M44 66Q50 70 56 66" stroke="#5a2a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>':'<path d="M43 64Q50 70 57 64" stroke="#5a2a1a" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+  const G=gl?'<g fill="none" stroke="#111" stroke-width="2"><circle cx="42" cy="49" r="6"/><circle cx="58" cy="49" r="6"/><path d="M48 49H52"/></g>':'';
+  if(acc==='bow')a='<path d="M42 82L50 86L58 82L58 90L50 86L42 90Z" fill="#c62832"/>';
+  else if(acc==='stripes')a='<g stroke="#1f5fbf" stroke-width="3"><path d="M22 90H78"/><path d="M26 82H74"/><path d="M20 98H80"/></g>';
+  else if(acc==='earr')a='<circle cx="30" cy="58" r="2.6" fill="#ffc857"/><circle cx="70" cy="58" r="2.6" fill="#ffc857"/>';
+  else if(acc==='redsash')a='<path d="M30 80L70 96" stroke="#c62832" stroke-width="6"/>';
+  const HAT={
+    crown:'<path d="M28 34L33 14L42 26L50 10L58 26L67 14L72 34Z" fill="#ffc857" stroke="#b8860b" stroke-width="2"/><circle cx="50" cy="28" r="2.5" fill="#c62832"/>',
+    crown2:'<path d="M34 30L37 16L44 24L50 14L56 24L63 16L66 30Z" fill="#ffc857" stroke="#b8860b" stroke-width="2"/>',
+    feather:'<path d="M28 36Q30 16 50 16Q70 16 72 36Z" fill="#c62832"/><path d="M64 20Q80 4 86 10Q76 14 68 26Z" fill="#ffc857"/>',
+    fedora:'<ellipse cx="50" cy="31" rx="35" ry="7" fill="#3a2a1a"/><path d="M32 31Q33 12 50 12Q67 12 68 31Z" fill="#5a3a1a"/><rect x="32" y="25" width="36" height="4" fill="#111"/>',
+    fishcap:'<path d="M28 36Q30 18 50 18Q70 18 72 36Z" fill="#2b4a6b"/><path d="M26 36H78Q76 40 66 40H26Z" fill="#1a2a3a"/>',
+    sailor:'<path d="M28 32Q30 18 50 18Q70 18 72 32Z" fill="#fff"/><rect x="28" y="28" width="44" height="6" fill="#1f5fbf"/>',
+    tophat:'<rect x="34" y="2" width="32" height="28" rx="3" fill="#161b22"/><rect x="24" y="28" width="52" height="6" rx="3" fill="#161b22"/><rect x="34" y="22" width="32" height="4" fill="#c62832"/>',
+    scarf:'<path d="M25 56Q22 18 50 18Q78 18 75 56Q70 30 50 30Q30 30 25 56Z" fill="#c62832"/><g fill="#fff" opacity=".7"><circle cx="38" cy="24" r="2"/><circle cx="50" cy="22" r="2"/><circle cx="62" cy="24" r="2"/></g>',
+    souwester:'<path d="M22 40Q24 12 50 12Q76 12 78 40Q66 34 50 34Q34 34 22 40Z" fill="#ffc857" stroke="#b8860b" stroke-width="1.5"/>',
+    chef:'<rect x="34" y="20" width="32" height="12" fill="#fff"/><g fill="#fff"><circle cx="38" cy="16" r="8"/><circle cx="50" cy="11" r="10"/><circle cx="62" cy="16" r="8"/></g>',
+    captain:'<path d="M28 32Q30 16 50 16Q70 16 72 32Z" fill="#fff"/><rect x="27" y="28" width="46" height="6" fill="#111"/><path d="M28 34H62Q56 38 40 38Z" fill="#111"/><circle cx="50" cy="24" r="3.5" fill="#ffc857"/>',
+    straw:'<ellipse cx="50" cy="31" rx="36" ry="7" fill="#e8c25a"/><path d="M33 31Q34 14 50 14Q66 14 67 31Z" fill="#d9ad3a"/><rect x="33" y="25" width="34" height="4" fill="#c62832"/>',
+    beret:'<ellipse cx="46" cy="25" rx="27" ry="10" fill="#7a1f2a"/><circle cx="46" cy="15" r="3" fill="#7a1f2a"/>',
+    jester:'<path d="M28 36L18 10L42 26L50 6L58 26L82 10L72 36Z" fill="#c62832"/><path d="M50 6L58 26L72 36H50Z" fill="#2f6b45"/><g fill="#ffc857"><circle cx="18" cy="10" r="4"/><circle cx="50" cy="6" r="4"/><circle cx="82" cy="10" r="4"/></g>'};
+  h=HAT[hat]||'';
+  return '<svg viewBox="0 0 100 100" class="chsvg"><circle cx="50" cy="50" r="50" fill="'+bg+'"/>'+
+    '<clipPath id="cc'+i+'"><circle cx="50" cy="50" r="50"/></clipPath><g clip-path="url(#cc'+i+')">'+back+
+    '<path d="M16 104Q18 78 50 76Q82 78 84 104Z" fill="'+shirt+'"/><rect x="44" y="66" width="12" height="12" fill="'+skin+'"/>'+a+
+    '<circle cx="30" cy="51" r="4.5" fill="'+skin+'"/><circle cx="70" cy="51" r="4.5" fill="'+skin+'"/><ellipse cx="50" cy="50" rx="20" ry="23" fill="'+skin+'"/>'+
+    '<circle cx="43" cy="49" r="2.6" fill="#1a1a1a"/><circle cx="57" cy="49" r="2.6" fill="#1a1a1a"/>'+mouth+f+G+hair+h+'</g></svg>';
+}
+// HTML za avatar: lik, stari emoji ili ništa
+function avHTML(v){const m=/^k(\d+)$/.exec(v||'');if(m)return charSvg(+m[1]);return v&&OLD_AV.includes(v)?'<span class="emj">'+v+'</span>':'';}
+function avName(v){const m=/^k(\d+)$/.exec(v||'');return m&&CHARS[+m[1]]?CHARS[+m[1]][0]:'';}
 function rawName(p){return displayName(G&&G.names?G.names[p]:'',p);}
 function nm(p){return esc(rawName(p));}
 function avatarColor(p,name){
@@ -645,8 +739,9 @@ function renderSeat(p){
   if(NET&&p!==0&&G.auto&&G.auto[p])mark='<span class="tm" title="'+t('igra računalo')+'">🤖</span>';
   if(active&&G.deadline>0)mark+='<span class="tm tmr'+(secondsLeft()<=5?' low':'')+'">⏱'+secondsLeft()+'</span>';
   const raw=rawName(p);
-  const emo=(G.avs&&G.avs[p])||(p===0&&!NET?myAv():'');
-  const av=emo?'<span class="av em">'+esc(emo)+'</span>':'<span class="av" style="background:'+avatarColor(p,raw)+'">'+esc((raw.trim()[0]||'?').toUpperCase())+'</span>';
+  const bot=p>0&&(!NET||!G.names||!G.names[p]||/^#bot/.test(G.names[p]));
+  const emo=(G.avs&&G.avs[p])||(p===0&&!NET?myAv():'')||(bot?['k20','k7','k21'][p-1]:'');
+  const av=emo&&avHTML(emo)?'<span class="av em'+(/^k/.test(emo)?' ch':'')+'">'+avHTML(emo)+'</span>':'<span class="av" style="background:'+avatarColor(p,raw)+'">'+esc((raw.trim()[0]||'?').toUpperCase())+'</span>';
   // znak aduta kod igrača koji ga je zvao
   const adb=G.phase!=='bid'&&G.trump&&G.callerSeat===p?'<span class="adb" title="'+t('zvao adut')+'">'+suitSpan(G.trump)+'</span>':'';
   let h='<div class="tag'+(active?' active':'')+'">'+av+'<span class="nmx">'+nm(p)+'<small>'+TEAM_NAMES[teamOf(p)]+(p===2?' · '+t('partner'):'')+'</small></span>'+mark+adb+(G.dealer===p?'<span class="dl" title="'+t('djelitelj')+'">D</span>':'')+'</div>';
@@ -869,7 +964,7 @@ function renderHome(){
       const xp=pr.xp||0;let L=1;while(50*(L+1)*L<=xp)L++;const a0=50*L*(L-1),b0=50*(L+1)*L;
       lb.innerHTML='<b>'+L+'</b><span>'+t('Razina')+'<i><u style="width:'+Math.min(100,(xp-a0)/(b0-a0)*100).toFixed(0)+'%"></u></i></span>';lb.setAttribute('aria-label',t('Razina {n}',{n:L}));}
     if(cb){cb.setAttribute('aria-label',t('Zlatnici'));cb.innerHTML='🪙 '+(cn==null?'–':Number(cn).toLocaleString(langCode()==='en'?'en-GB':langCode()));}
-    pb.innerHTML=myAv()?'<span style="font-size:24px">'+myAv()+'</span>':reg?esc(reg.trim().charAt(0).toUpperCase()):'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.6-4.6 4.2-7.4 8.5-7.4s7.9 2.8 8.5 7.4z"/></svg>';}
+    pb.innerHTML=myAv()?'<span class="pbav">'+avHTML(myAv())+'</span>':reg?esc(reg.trim().charAt(0).toUpperCase()):'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M3.5 21c.6-4.6 4.2-7.4 8.5-7.4s7.9 2.8 8.5 7.4z"/></svg>';}
   const L=LANGS.find(l=>l.code===langCode());
   $('#homeBtns').innerHTML=
     (cont?'<button class="gold cont" data-h="continue">▶ '+t('Nastavi igru')+'<small>'+TEAM_NAMES[0]+' '+G.scores[0]+' : '+G.scores[1]+' '+TEAM_NAMES[1]+' · '+t('igra do {n}',{n:G.opts.limit})+'</small></button>':'')+

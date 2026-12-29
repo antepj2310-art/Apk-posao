@@ -238,7 +238,7 @@ const Online=(function(){
       const s=seats[i],me=i===my;let av,nm,sub;
       if(s){
         const on=s.uid===R.uid||R.presence[s.uid];
-        av='<span class="lav'+(me?' me':'')+'">'+(s.av?'<span class="em">'+esc(s.av)+'</span>':esc(String(s.name||'?').trim().charAt(0).toUpperCase()))+'</span>';
+        av='<span class="lav'+(me?' me':'')+(s.av&&/^k/.test(s.av)?' ch':'')+'">'+(s.av&&avHTML(s.av)?avHTML(s.av):esc(String(s.name||'?').trim().charAt(0).toUpperCase()))+'</span>';
         nm=esc(s.name)+(s.uid===m.host?' 👑':'');
         sub=me?t('ti'):on?'':t('nije spojen');
       }else{av='<span class="lav free">+</span>';nm=esc(displayName('#bot'+i,i));sub=t('računalo');}
@@ -717,7 +717,7 @@ const Online=(function(){
     if(db.acct&&!getReg())setReg((rec&&rec.name)||getName());else if(!db.acct&&getReg())setReg('');
     if(typeof renderHome==='function'&&UI.home)renderHome();
     let h='<h2>👤 '+t('Profil')+'</h2>'+
-      '<h3>'+t('Avatar')+'</h3><div class="avgrid">'+AVATARS.map(a=>'<button data-m="av:'+a+'"'+(a===myAv()?' class="on"':'')+'>'+a+'</button>').join('')+'</div>'+
+      '<h3>'+t('Avatar')+'</h3><div class="avgrid chars">'+AVATARS.map(a=>'<button data-m="av:'+a+'"'+(a===myAv()?' class="on"':'')+'>'+avHTML(a)+t(avName(a))+'</button>').join('')+'</div>'+
       acctBlock(rec)+'<h3>📊 '+t('Statistika')+'</h3>'+statsLocal()+'<h3>🏆 '+t('Rang')+'</h3>'+statsCard(rec)+
       '<div class="btns"><button class="btn" data-m="close">'+t('Zatvori')+'</button></div>';
     openModal(h,a=>{
@@ -742,7 +742,7 @@ const Online=(function(){
     else{
       h+='<table style="width:100%;border-collapse:collapse;font-size:14px"><tr style="color:#666;font-size:12px"><th>#</th><th style="text-align:left">'+t('Igrač')+'</th><th>'+t('Bodovi')+'</th><th>'+t('P')+'</th><th>'+t('I')+'</th><th>'+t('Pr')+'</th></tr>';
       list.forEach((p,i)=>{const s=statsOf(p),ti=Rating.tier(s.pts);
-        h+='<tr style="border-top:1px solid #eee'+(p.id===db.uid?';background:#fff6d6':'')+'"><td style="text-align:center">'+(i+1)+'</td><td>'+ti.icon+' '+(AVATARS.includes(p.av)?p.av+' ':'')+esc(String(p.name||t('Igrač')).slice(0,16))+'</td><td style="text-align:center;font-weight:700">'+s.pts+'</td><td style="text-align:center">'+s.w+'</td><td style="text-align:center">'+s.l+'</td><td style="text-align:center">'+s.ab+'</td></tr>';});
+        h+='<tr style="border-top:1px solid #eee'+(p.id===db.uid?';background:#fff6d6':'')+'"><td style="text-align:center">'+(i+1)+'</td><td>'+ti.icon+' '+(avHTML(p.av)?'<span class="rkav">'+avHTML(p.av)+'</span>':'')+esc(String(p.name||t('Igrač')).slice(0,16))+'</td><td style="text-align:center;font-weight:700">'+s.pts+'</td><td style="text-align:center">'+s.w+'</td><td style="text-align:center">'+s.l+'</td><td style="text-align:center">'+s.ab+'</td></tr>';});
       h+='</table><p class="note" style="font-size:12px">'+t('P = pobjede, I = izgubljene, Pr = prekinute')+'</p>';
     }
     h+='<p class="note" style="font-size:12px">'+t('Na listu ulaze prijavljeni igrači nakon {n} rangiranih partija u javnim sobama s četiri igrača. Prekinuta partija računa se kao poraz.',{n:Q})+'</p>'+
@@ -930,7 +930,7 @@ const Online=(function(){
         let btn='';
         if(o)btn=inRoom?'<button class="btn gold" data-m="inv:'+f+'">'+t('Pozovi')+'</button>':
           (o.room?'<button class="btn" data-m="go:'+esc(o.room)+'">'+t('Uđi')+'</button>':'<button class="btn gold" data-m="inv:'+f+'">'+t('Pozovi')+'</button>');
-        return '<div class="frow"><div class="fav">'+esc((o&&o.av)||'👤')+'</div><div class="fnm"><b>'+esc(name)+'</b><small>'+status+'</small></div>'+btn+'<button class="fx" data-m="del:'+f+'" aria-label="'+esc(t('Ukloni'))+'">✕</button></div>';
+        return '<div class="frow"><div class="fav'+(o&&o.av&&/^k/.test(o.av)?' ch':'')+'">'+((o&&avHTML(o.av))||'👤')+'</div><div class="fnm"><b>'+esc(name)+'</b><small>'+status+'</small></div>'+btn+'<button class="fx" data-m="del:'+f+'" aria-label="'+esc(t('Ukloni'))+'">✕</button></div>';
       }).join('');
       if(!rows)rows='<p class="note" style="text-align:center">'+t('Još nemaš prijatelja. Dodaj ih po imenu s rang liste (prijatelj mora imati račun).')+'</p>';
       const sc=UI.modalKind==='friends'?($('#modal .modal')||{}).scrollTop:0,typed=$('#frName')?$('#frName').value:'';
